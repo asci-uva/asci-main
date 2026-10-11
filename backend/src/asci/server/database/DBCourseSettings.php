@@ -37,8 +37,9 @@ class DBCourseSettings
             show_quests = COALESCE($5, show_quests),
             llm_enabled = COALESCE($6, llm_enabled),
             archived = COALESCE($7, archived),
-            queue_enabled = COALESCE($8, queue_enabled)
-            WHERE course_id = $9';
+            queue_enabled = COALESCE($8, queue_enabled),
+            tasks_enabled = COALESCE($9, tasks_enabled)
+            WHERE course_id = $10';
 
         // Normalize boolean values: handles PHP true/false, DB strings "t"/"f",
         // and JSON strings "true"/"false" so both EditCourseSettings and DiscordActivity work.
@@ -57,6 +58,7 @@ class DBCourseSettings
             $boolParam($course_settings->llm_enabled),
             $boolParam($course_settings->archived),
             $boolParam($course_settings->queue_enabled),
+            $boolParam($course_settings->tasks_enabled),
             $course_settings->course_id
         ));
 

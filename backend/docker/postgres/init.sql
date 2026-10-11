@@ -122,7 +122,8 @@ CREATE TABLE course_settings (
   show_quests BOOL DEFAULT (true),
   llm_enabled BOOL DEFAULT (true),
   archived BOOL DEFAULT (false),
-  queue_enabled BOOL DEFAULT (true)
+  queue_enabled BOOL DEFAULT (true),
+  tasks_enabled BOOL DEFAULT (false)
 );
 
 CREATE TABLE logs (
@@ -337,6 +338,41 @@ ON canvas_lms_submissions (canvas_lms_assignment_id);
 
 CREATE INDEX canvas_lms_submissions_user
 ON canvas_lms_submissions (user_id);
+
+-- Tasks
+CREATE TABLE tasks (
+  id SERIAL PRIMARY KEY,
+  course_id INT NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  source VARCHAR(32) NOT NULL,
+  target_count INT NOT NULL CHECK (target_count > 0),
+  points INT NOT NULL CHECK (points >= 0),
+  award_mode VARCHAR(16) NOT NULL CHECK (award_mode IN ('completion', 'per_step')),
+  start_at TIMESTAMP NULL,
+  end_at TIMESTAMP NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT now(),
+  updated_at TIMESTAMP NOT NULL DEFAULT now(),
+  CHECK (start_at IS NULL OR end_at IS NULL OR start_at < end_at)
+);
+
+CREATE INDEX tasks_course_source_idx
+ON tasks (course_id, source);
+
+CREATE TABLE task_progress (
+  task_id INT NOT NULL REFERENCES tasks (id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users (id),
+  source_count INT NOT NULL DEFAULT 0 CHECK (source_count >= 0),
+  adjustment INT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP NOT NULL DEFAULT now(),
+  PRIMARY KEY (task_id, user_id)
+);
+
+CREATE INDEX sessions_course_id_idx
+ON sessions (course_id);
+
+CREATE INDEX session_users_user_id_idx
+ON session_users (user_id, session_id);
 
 ALTER TABLE queue ADD FOREIGN KEY (user_id) REFERENCES users (id);
 

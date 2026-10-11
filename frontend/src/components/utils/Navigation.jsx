@@ -37,6 +37,13 @@ function Navigation(props) {
               </NavLink>
             </li>
             ) : null }
+            { settings!=null && settings.tasks_enabled=="t" ? (
+            <li className="nav-item">
+              <NavLink className="nav-link" to="/asci/tasks">
+                <i className="bi-list-check"></i> Tasks
+              </NavLink>
+            </li>
+            ) : null }
             { settings!=null && settings.show_quests=="t" && course.role === "student" ? (
               <li className="nav-item">
                 <NavLink className="nav-link" to="/asci/points">

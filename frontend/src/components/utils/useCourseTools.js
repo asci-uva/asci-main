@@ -6,6 +6,7 @@ import { useExternalTools } from "./useExternalTools";
 export const COURSE_TOOLS = [
     { key: "queue", label: "Queue", setting: "queue_enabled" },
     { key: "llm", label: "LLM Chat Bot", setting: "llm_enabled" },
+    { key: "tasks", label: "Tasks", setting: "tasks_enabled" },
     { key: "canvas", label: "Canvas LMS" },
     { key: "gradescope", label: "Gradescope" },
     { key: "piazza", label: "Piazza" },

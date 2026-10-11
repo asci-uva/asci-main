@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useUser } from "../context/UserContext";
 import { useCanvasSyncSettings } from "../utils/useCanvasSyncSettings";
@@ -210,6 +211,21 @@ function CourseToolsPanel(props) {
                 The LLM Chat Bot is available to students on the main chat bot page and while waiting on the queue.
               </p>
               {removeButton("llm")}
+            </div>
+          </div>
+        )}
+
+        {isEnabled("tasks") && (
+          <div className={paneClass("tasks")} id="ext-tasks" role="tabpanel" aria-labelledby="ext-tasks-tab">
+            <div className="col-md-12 my-auto">
+              <p className="text-muted">
+                Tasks award students points for course activity.
+                Instructors create Tasks on the Tasks page, and students see their progress there.
+              </p>
+              <Link to="/asci/tasks" className="btn btn-primary">
+                <i className="bi-list-check"></i> Open Tasks
+              </Link>
+              {removeButton("tasks")}
             </div>
           </div>
         )}
