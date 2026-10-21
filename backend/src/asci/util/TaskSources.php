@@ -1,0 +1,61 @@
+<?php
+
+namespace asci\util;
+
+/*
+ * Registry of the sources a Task can count progress from.
+ *
+ * To add a source: add an entry to $SOURCES, a branch in recountQuery() that
+ * counts each student's progress from that source's history, and a call to
+ * TaskService::recountForUsers() from the source's event point.
+ */
+class TaskSources
+{
+    public static $SOURCES = [
+        "queue" => ["label" => "Office hours visits (Queue)"],
+    ];
+
+    public static function isValid($source) {
+        return is_string($source) && array_key_exists($source, self::$SOURCES);
+    }
+
+    public static function labels() {
+        $labels = [];
+        foreach (self::$SOURCES as $key => $source)
+            $labels[$key] = $source["label"];
+
+        return $labels;
+    }
+
+    public static function recountQuery($task, $user_ids = null) {
+        $params = [
+            $task["id"],
+            $task["course_id"],
+            $task["start_at"],
+            $task["end_at"],
+            $user_ids === null ? null : '{' . implode(',', array_map('intval', $user_ids)) . '}',
+        ];
+
+        switch ($task["source"]) {
+            case "queue":
+                $sql = "SELECT \$1::int AS task_id, UC.user_id, COUNT(DISTINCT S.id) AS source_count
+                    FROM user_courses UC
+                    LEFT JOIN session_users U
+                           ON U.user_id = UC.user_id AND U.role = 'student'
+                    LEFT JOIN sessions S
+                           ON S.id = U.session_id
+                          AND S.course_id = UC.course_id
+                          AND S.status = 'completed'
+                          AND S.exit_time IS NOT NULL AND S.fulfillment_time IS NOT NULL
+                          AND S.exit_time - S.fulfillment_time >= interval '5 minutes'
+                          AND (\$3::timestamp IS NULL OR S.exit_time >= \$3::timestamp)
+                          AND (\$4::timestamp IS NULL OR S.exit_time <= \$4::timestamp)
+                    WHERE UC.course_id = \$2 AND UC.role = 'student'
+                      AND (\$5::int[] IS NULL OR UC.user_id = ANY(\$5::int[]))
+                    GROUP BY UC.user_id";
+                return [$sql, $params];
+            default:
+                throw new \InvalidArgumentException("Unknown Task source: " . $task["source"]);
+        }
+    }
+}

@@ -182,6 +182,12 @@ class DBUserCourse
           if (\asci\util\Roles::isInstructorRole($role))
             return true;
           break;
+        case "view-tasks":
+          return true;
+        case "manage-tasks":
+          if (\asci\util\Roles::isInstructorRole($role))
+            return true;
+          break;
         case "llm-chat":
           return true;
         case "llm-summary":

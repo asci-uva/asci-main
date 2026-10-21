@@ -1,13 +1,110 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "react-toastify";
 import { useUser } from "../context/UserContext";
-import { isStaffRole } from "../utils/roles";
+import { isInstructorRole, isStaffRole } from "../utils/roles";
+import { postCommand } from "../utils/postCommand";
+import { errorMessage } from "../utils/errorMessage";
+import TaskList from "./TaskList";
+
+const NO_TASKS = [];
+const NO_SOURCES = {};
 
 function Home(props) {
-  const { getCourse, getCourseSettings } = useUser();
+  const { user, getCourse, getCourseSettings } = useUser();
   const course = getCourse();
+  const courseId = course.course_id;
   const settings = getCourseSettings();
   const isStaff = isStaffRole(course.role);
+  const isInstructor = isInstructorRole(course.role);
   const tasksEnabled = settings?.tasks_enabled === "t";
+
+  const [tasks, setTasks] = useState(NO_TASKS);
+  const [sources, setSources] = useState(NO_SOURCES);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(false);
+  const requestIdRef = useRef(0);
+
+  const loadTasks = useCallback(() => {
+    const requestId = ++requestIdRef.current;
+    const isCurrent = () => requestId === requestIdRef.current;
+
+    setError(false);
+
+    return postCommand(props.url, {
+      asciCourseId: courseId,
+      command: "getTasks",
+      user: user.userid
+    })
+      .then((data) => {
+        if (!isCurrent()) return;
+        if (data.success === "true") {
+          setTasks(data.tasks || NO_TASKS);
+          setSources(data.sources || NO_SOURCES);
+        } else {
+          console.log(data.error);
+          setError(true);
+        }
+        setLoaded(true);
+      })
+      .catch((e) => {
+        console.log(e);
+        if (!isCurrent()) return;
+        setError(true);
+        setLoaded(true);
+      });
+  }, [props.url, courseId, user.userid]);
+
+  useEffect(() => {
+    setTasks(NO_TASKS);
+    setSources(NO_SOURCES);
+    setLoaded(false);
+    setError(false);
+    if (tasksEnabled) loadTasks();
+    else requestIdRef.current++;
+  }, [tasksEnabled, loadTasks]);
+
+  const saveTask = (task, fields) =>
+    postCommand(props.url, {
+      asciCourseId: courseId,
+      command: task ? "updateTask" : "createTask",
+      taskId: task?.id,
+      task: fields,
+      user: user.userid
+    })
+      .then((data) => {
+        if (data.success !== "true") {
+          toast.error(errorMessage(data.error, "Failed to save Task"));
+          return false;
+        }
+        toast.success(task ? `Saved ${data.task.title}` : `Created ${data.task.title}`);
+        loadTasks();
+        return true;
+      })
+      .catch((e) => {
+        console.log(e);
+        toast.error(errorMessage(e, "Failed to save Task"));
+        return false;
+      });
+
+  const deleteTask = (task) =>
+    postCommand(props.url, {
+      asciCourseId: courseId,
+      command: "deleteTask",
+      taskId: task.id,
+      user: user.userid
+    })
+      .then((data) => {
+        if (data.success !== "true") {
+          toast.error(errorMessage(data.error, `Failed to delete ${task.title}`));
+          return;
+        }
+        toast.success(`Deleted ${task.title}`);
+        loadTasks();
+      })
+      .catch((e) => {
+        console.log(e);
+        toast.error(errorMessage(e, `Failed to delete ${task.title}`));
+      });
 
   const [sidebarOpen, setSidebarOpen] = useState("sidebar-visible");
   const [sidebarCol, setSidebarCol] = useState("col-md-3");
@@ -16,7 +113,25 @@ function Home(props) {
   const tabs = [];
 
   if (isStaff) {
-    tabs.push({ key: "tasks", label: "Tasks", content: null });
+    tabs.push({
+      key: "tasks",
+      label: "Tasks",
+      content: (
+        <TaskList
+          tasks={tasks}
+          sources={sources}
+          loaded={loaded}
+          error={error}
+          onRetry={() => {
+            setLoaded(false);
+            loadTasks();
+          }}
+          isInstructor={isInstructor}
+          onSave={saveTask}
+          onDelete={deleteTask}
+        />
+      ),
+    });
   } else {
     tabs.push({ key: "my-tasks", label: "My Tasks", content: null });
   }

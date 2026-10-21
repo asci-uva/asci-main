@@ -348,7 +348,7 @@ CREATE TABLE tasks (
   source VARCHAR(32) NOT NULL,
   target_count INT NOT NULL CHECK (target_count > 0),
   points INT NOT NULL CHECK (points >= 0),
-  award_mode VARCHAR(16) NOT NULL CHECK (award_mode IN ('completion', 'per_step')),
+  award_mode VARCHAR(16) NOT NULL CHECK (award_mode IN ('completion', 'partial_credit')),
   start_at TIMESTAMP NULL,
   end_at TIMESTAMP NULL,
   created_at TIMESTAMP NOT NULL DEFAULT now(),
@@ -498,6 +498,10 @@ VALUES (1, 1, '2024-01-08 04:05:00', '2024-01-08 04:10:00');
 
 INSERT INTO session_users (session_id, user_id)
 VALUES (1, 1);
+
+-- Sample Task: progress is recounted from the Queue when the Task is saved or a session ends
+INSERT INTO tasks (course_id, title, description, source, target_count, points, award_mode)
+VALUES (1, 'Visit office hours 3 times', 'Get help at office hours three times. Each visit must last at least 5 minutes.', 'queue', 3, 30, 'partial_credit');
 
 SELECT setval(
     pg_get_serial_sequence('users', 'id'),

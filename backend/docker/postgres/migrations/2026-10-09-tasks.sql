@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   source VARCHAR(32) NOT NULL,
   target_count INT NOT NULL CHECK (target_count > 0),
   points INT NOT NULL CHECK (points >= 0),
-  award_mode VARCHAR(16) NOT NULL CHECK (award_mode IN ('completion', 'per_step')),
+  award_mode VARCHAR(16) NOT NULL CHECK (award_mode IN ('completion', 'partial_credit')),
   start_at TIMESTAMP NULL,
   end_at TIMESTAMP NULL,
   created_at TIMESTAMP NOT NULL DEFAULT now(),

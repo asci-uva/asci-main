@@ -31,6 +31,8 @@ class ServerExecutor{
   public $canvasAssignmentStore = null; // The Canvas LMS assignment storage
   public $canvasSubmissionStore = null; // The Canvas LMS submission storage
   public $externalToolStore = null; // The external tool enablement storage
+  public $taskStore = null; // The Task storage
+  public $taskService = null; // Task progress recounts and rules
 
   private $user = null;
   //Model state (NOT interacting with DB)
@@ -72,6 +74,8 @@ class ServerExecutor{
     $this->canvasAssignmentStore = new \asci\server\database\DBCanvasAssignment($this->db);
     $this->canvasSubmissionStore = new \asci\server\database\DBCanvasSubmission($this->db);
     $this->externalToolStore = new \asci\server\database\DBExternalTools($this->db);
+    $this->taskStore = new \asci\server\database\DBTask($this->db);
+    $this->taskService = new \asci\util\TaskService($this->db);
     // Check $_SERVER["uid"]; // their computing ID  (name and id can come from roster)
 
     // This may need to change with other authentication types
@@ -2889,6 +2893,210 @@ $usedCosSim = True;
       "skipped" => $skipped,
       "lastUploads" => $lastUploads,
     ];
+  }
+
+  public function getTasksHandler($asci_course_id) {
+    if (!$this->userCourseStore->userHasPermission($this->user, $asci_course_id, "view-tasks"))
+      throw new \asci\exceptions\ASCIPermissionException("User does not have permission to view Tasks for this course");
+
+    if (!$this->tasksEnabled($asci_course_id))
+      return $this->err("Tasks are not enabled for this course");
+
+    $now = $this->taskService->now();
+    $tasks = [];
+    foreach ($this->taskStore->getTasksForCourse($asci_course_id) as $task) {
+      $task["window_status"] = \asci\util\TaskService::windowStatus($task, $now);
+      $tasks[] = $task;
+    }
+
+    return [
+      "success" => "true",
+      "now" => $now,
+      "sources" => \asci\util\TaskSources::labels(),
+      "tasks" => $tasks,
+    ];
+  }
+
+  public function createTaskHandler($asci_course_id, $input) {
+    if (!$this->userCourseStore->userHasPermission($this->user, $asci_course_id, "manage-tasks"))
+      throw new \asci\exceptions\ASCIPermissionException("User does not have permission to manage Tasks for this course");
+
+    if (!$this->tasksEnabled($asci_course_id))
+      return $this->err("Tasks are not enabled for this course");
+
+    [$fields, $error] = $this->validateTaskInput($input);
+    if ($error !== null)
+      return $this->err($error);
+
+    return $this->saveTaskAndRecount(function () use ($asci_course_id, $fields) {
+      return $this->taskStore->createTask($asci_course_id, $fields);
+    });
+  }
+
+  public function updateTaskHandler($asci_course_id, $task_id, $input) {
+    if (!$this->userCourseStore->userHasPermission($this->user, $asci_course_id, "manage-tasks"))
+      throw new \asci\exceptions\ASCIPermissionException("User does not have permission to manage Tasks for this course");
+
+    if (!$this->tasksEnabled($asci_course_id))
+      return $this->err("Tasks are not enabled for this course");
+
+    $task = $this->getCourseTask($asci_course_id, $task_id);
+    if ($task === null)
+      return $this->err("Task not found");
+
+    [$fields, $error] = $this->validateTaskInput($input);
+    if ($error !== null)
+      return $this->err($error);
+
+    return $this->saveTaskAndRecount(function () use ($task, $fields) {
+      $updated = $this->taskStore->updateTask($task["id"], $fields);
+      if ($updated === null)
+        throw new \RuntimeException("Task " . $task["id"] . " was deleted before it could be updated");
+      return $updated;
+    });
+  }
+
+  public function deleteTaskHandler($asci_course_id, $task_id) {
+    if (!$this->userCourseStore->userHasPermission($this->user, $asci_course_id, "manage-tasks"))
+      throw new \asci\exceptions\ASCIPermissionException("User does not have permission to manage Tasks for this course");
+
+    if (!$this->tasksEnabled($asci_course_id))
+      return $this->err("Tasks are not enabled for this course");
+
+    $task = $this->getCourseTask($asci_course_id, $task_id);
+    if ($task === null || !$this->taskStore->deleteTask($task["id"]))
+      return $this->err("Task not found");
+
+    return ["success" => "true"];
+  }
+
+  private function tasksEnabled($course_id) {
+    $settings = (new \asci\server\database\DBCourseSettings($this->db))->getCourseSettings($course_id);
+    return $settings !== null && $settings->tasks_enabled === "t";
+  }
+
+  /*
+   * Returns the Task only when it belongs to the course, so a Task from another
+   * course reads the same as a missing one.
+   */
+  private function getCourseTask($asci_course_id, $task_id) {
+    if (filter_var($task_id, FILTER_VALIDATE_INT) === false)
+      return null;
+
+    $task = $this->taskStore->getTask((int)$task_id);
+    if ($task === null || $task["course_id"] !== (int)$asci_course_id)
+      return null;
+
+    return $task;
+  }
+
+  /*
+   * Runs $save (which inserts or updates the Task row and returns it) and the
+   * recount in one transaction, so a Task never exists with stale progress.
+   */
+  private function saveTaskAndRecount($save) {
+    $task = null;
+
+    $this->db->beginTransaction();
+    try {
+      $task = $save();
+      $this->taskService->recountTask($task);
+      $this->db->commit();
+    } catch (\Throwable $e) {
+      $this->db->rollBack();
+      $this->logger->error("Failed to save Task: " . $e->getMessage());
+      return $this->err($task === null ? "Failed to save Task" : "Failed to compute progress");
+    }
+
+    $task["window_status"] = \asci\util\TaskService::windowStatus($task, $this->taskService->now());
+
+    return ["success" => "true", "task" => $task];
+  }
+
+  /*
+   * Returns [fields, null] when the Task input is valid, otherwise [null, error message].
+   */
+  private function validateTaskInput($input) {
+    if (!is_array($input))
+      return [null, "Missing Task details"];
+
+    $title = is_string($input["title"] ?? null) ? trim($input["title"]) : "";
+    if ($title === "" || mb_strlen($title) > 200)
+      return [null, "Title must be between 1 and 200 characters"];
+
+    $description = $input["description"] ?? "";
+    if (!is_string($description))
+      return [null, "Description must be text"];
+
+    $source = $input["source"] ?? null;
+    if (!\asci\util\TaskSources::isValid($source))
+      return [null, "Unknown Task source"];
+
+    $target_count = $this->parseTaskInt($input["target_count"] ?? null, 1);
+    if ($target_count === null)
+      return [null, "Progress needed must be a whole number of at least 1"];
+
+    $points = $this->parseTaskInt($input["points"] ?? null, 0);
+    if ($points === null)
+      return [null, "Points must be a whole number of at least 0"];
+
+    $award_mode = $input["award_mode"] ?? null;
+    if (!\asci\server\database\DBTask::isValidAwardMode($award_mode))
+      return [null, "Award mode must be \"completion\" or \"partial_credit\""];
+
+    $start_at = $this->parseTaskDate($input["start_at"] ?? null);
+    if ($start_at === false)
+      return [null, "Start date is not a valid date and time"];
+
+    $end_at = $this->parseTaskDate($input["end_at"] ?? null);
+    if ($end_at === false)
+      return [null, "End date is not a valid date and time"];
+
+    if ($start_at !== null && $end_at !== null && $start_at >= $end_at)
+      return [null, "Start date must be before the end date"];
+
+    return [[
+      "title" => $title,
+      "description" => trim($description),
+      "source" => $source,
+      "target_count" => $target_count,
+      "points" => $points,
+      "award_mode" => $award_mode,
+      "start_at" => $start_at,
+      "end_at" => $end_at,
+    ], null];
+  }
+
+  /*
+   * Returns the value as an int in [$min, INT max], or null if it isn't a whole number in range.
+   */
+  private function parseTaskInt($value, $min) {
+    if (!is_int($value) && !is_string($value))
+      return null;
+
+    $parsed = filter_var($value, FILTER_VALIDATE_INT, ["options" => ["min_range" => $min, "max_range" => 2147483647]]);
+    return $parsed === false ? null : $parsed;
+  }
+
+  /*
+   * Parses "Y-m-d H:i[:s]" (or the "T" separator from datetime-local) into "Y-m-d H:i:s".
+   * Empty means no date (null); anything unparseable returns false.
+   */
+  private function parseTaskDate($value) {
+    if ($value === null || $value === "")
+      return null;
+    if (!is_string($value))
+      return false;
+
+    $value = str_replace("T", " ", trim($value));
+    foreach (["Y-m-d H:i:s", "Y-m-d H:i"] as $format) {
+      $date = \DateTime::createFromFormat("!" . $format, $value);
+      // The round trip rejects dates that DateTime would roll over, like Feb 30
+      if ($date !== false && $date->format($format) === $value)
+        return $date->format("Y-m-d H:i:s");
+    }
+
+    return false;
   }
 
   private function canvasLmsClientForCourse($asci_course_id) {

@@ -864,6 +864,32 @@ class Server
                 $this->setResponse($executor->setCanvasLmsSyncSettingsHandler($asciCourseId, $autosyncEnabled, $stalePeriod));
                 break;
 
+            /*Tasks*/
+
+            case "getTasks":
+                $asciCourseId = $this->input["asciCourseId"];
+                $this->setResponse($executor->getTasksHandler($asciCourseId));
+                break;
+
+            case "createTask":
+                $asciCourseId = $this->input["asciCourseId"];
+                $task = $this->input["task"] ?? null;
+                $this->setResponse($executor->createTaskHandler($asciCourseId, $task));
+                break;
+
+            case "updateTask":
+                $asciCourseId = $this->input["asciCourseId"];
+                $taskId = $this->input["taskId"] ?? null;
+                $task = $this->input["task"] ?? null;
+                $this->setResponse($executor->updateTaskHandler($asciCourseId, $taskId, $task));
+                break;
+
+            case "deleteTask":
+                $asciCourseId = $this->input["asciCourseId"];
+                $taskId = $this->input["taskId"] ?? null;
+                $this->setResponse($executor->deleteTaskHandler($asciCourseId, $taskId));
+                break;
+
             default:
               throw new \asci\exceptions\ASCIException("Unknown command: {$this->input["command"]}"); 
 
