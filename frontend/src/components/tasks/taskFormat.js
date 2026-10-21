@@ -24,9 +24,8 @@ export function formatTaskDate(value) {
 }
 
 export function formatWindow(task) {
-  if (!task.start_at && !task.end_at) return "Always open";
-  if (!task.end_at) return `${formatTaskDate(task.start_at)} – No end date`;
-  if (!task.start_at) return `Until ${formatTaskDate(task.end_at)}`;
+  const start = task.start_at ? formatTaskDate(task.start_at) : "No start date";
+  const end = task.end_at ? formatTaskDate(task.end_at) : "No end date";
 
-  return `${formatTaskDate(task.start_at)} – ${formatTaskDate(task.end_at)}`;
+  return `${start} – ${end}`;
 }

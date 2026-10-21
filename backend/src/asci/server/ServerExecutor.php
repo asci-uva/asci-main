@@ -32,6 +32,7 @@ class ServerExecutor{
   public $canvasSubmissionStore = null; // The Canvas LMS submission storage
   public $externalToolStore = null; // The external tool enablement storage
   public $taskStore = null; // The Task storage
+  public $taskProgressStore = null; // Student progress on Tasks
   public $taskService = null; // Task progress recounts and rules
 
   private $user = null;
@@ -75,6 +76,7 @@ class ServerExecutor{
     $this->canvasSubmissionStore = new \asci\server\database\DBCanvasSubmission($this->db);
     $this->externalToolStore = new \asci\server\database\DBExternalTools($this->db);
     $this->taskStore = new \asci\server\database\DBTask($this->db);
+    $this->taskProgressStore = new \asci\server\database\DBTaskProgress($this->db);
     $this->taskService = new \asci\util\TaskService($this->db);
     // Check $_SERVER["uid"]; // their computing ID  (name and id can come from roster)
 
@@ -2908,19 +2910,39 @@ $usedCosSim = True;
     if (!$this->tasksEnabled($asci_course_id))
       return $this->err("Tasks are not enabled for this course");
 
+    $role = $this->userCourseStore->getCourseForUser($this->user->getComputingId(), $asci_course_id)->getRole();
+    $isStudent = $role === \asci\util\Roles::STUDENT;
+    $myProgress = $isStudent ? $this->taskProgressStore->getProgressForUser($asci_course_id, $this->user->getId()) : [];
+
     $now = $this->taskService->now();
     $tasks = [];
+    $totalPoints = 0;
     foreach ($this->taskStore->getTasksForCourse($asci_course_id) as $task) {
       $task["window_status"] = \asci\util\TaskService::windowStatus($task, $now);
+
+      if ($isStudent) {
+        $cell = \asci\util\TaskService::cell($task, $myProgress[$task["id"]] ?? null);
+        $task["my_progress"] = [
+          "progress" => $cell["progress"],
+          "points" => $cell["points"],
+          "completed" => $cell["completed"],
+        ];
+        $totalPoints += $cell["points"];
+      }
+
       $tasks[] = $task;
     }
 
-    return [
+    $result = [
       "success" => "true",
       "now" => $now,
       "sources" => \asci\util\TaskSources::labels(),
       "tasks" => $tasks,
     ];
+    if ($isStudent)
+      $result["total_points"] = $totalPoints;
+
+    return $result;
   }
 
   public function createTaskHandler($asci_course_id, $input) {

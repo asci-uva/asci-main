@@ -52,6 +52,30 @@ class DBTaskProgress
     }
 
     /*
+     * Returns [task_id] => ["source_count" => int, "adjustment" => int] for one
+     * student's stored rows in the course. Missing rows mean zero progress.
+     */
+    public function getProgressForUser($course_id, $user_id) {
+        $rows = $this->db->fetchAll($this->db->query(
+            'SELECT P.task_id, P.source_count, P.adjustment
+             FROM task_progress P
+             JOIN tasks T ON T.id = P.task_id
+             WHERE T.course_id = $1 AND P.user_id = $2',
+            [$course_id, $user_id]
+        ));
+
+        $progress = [];
+        foreach ($rows ?: [] as $row) {
+            $progress[(int)$row['task_id']] = [
+                "source_count" => (int)$row['source_count'],
+                "adjustment" => (int)$row['adjustment'],
+            ];
+        }
+
+        return $progress;
+    }
+
+    /*
      * Runs a SELECT producing (task_id, user_id, source_count) rows and upserts
      * them into task_progress, leaving adjustment untouched.
      */

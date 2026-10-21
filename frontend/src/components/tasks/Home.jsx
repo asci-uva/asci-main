@@ -5,6 +5,7 @@ import { isInstructorRole, isStaffRole } from "../utils/roles";
 import { postCommand } from "../utils/postCommand";
 import { errorMessage } from "../utils/errorMessage";
 import TaskList from "./TaskList";
+import MyTasks from "./MyTasks";
 
 const NO_TASKS = [];
 const NO_SOURCES = {};
@@ -20,6 +21,7 @@ function Home(props) {
 
   const [tasks, setTasks] = useState(NO_TASKS);
   const [sources, setSources] = useState(NO_SOURCES);
+  const [totalPoints, setTotalPoints] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
   const requestIdRef = useRef(0);
@@ -40,6 +42,7 @@ function Home(props) {
         if (data.success === "true") {
           setTasks(data.tasks || NO_TASKS);
           setSources(data.sources || NO_SOURCES);
+          setTotalPoints(data.total_points ?? 0);
         } else {
           console.log(data.error);
           setError(true);
@@ -57,11 +60,17 @@ function Home(props) {
   useEffect(() => {
     setTasks(NO_TASKS);
     setSources(NO_SOURCES);
+    setTotalPoints(0);
     setLoaded(false);
     setError(false);
     if (tasksEnabled) loadTasks();
     else requestIdRef.current++;
   }, [tasksEnabled, loadTasks]);
+
+  const retryLoad = () => {
+    setLoaded(false);
+    loadTasks();
+  };
 
   const saveTask = (task, fields) =>
     postCommand(props.url, {
@@ -122,10 +131,7 @@ function Home(props) {
           sources={sources}
           loaded={loaded}
           error={error}
-          onRetry={() => {
-            setLoaded(false);
-            loadTasks();
-          }}
+          onRetry={retryLoad}
           isInstructor={isInstructor}
           onSave={saveTask}
           onDelete={deleteTask}
@@ -133,7 +139,20 @@ function Home(props) {
       ),
     });
   } else {
-    tabs.push({ key: "my-tasks", label: "My Tasks", content: null });
+    tabs.push({
+      key: "my-tasks",
+      label: "My Tasks",
+      content: (
+        <MyTasks
+          tasks={tasks}
+          sources={sources}
+          totalPoints={totalPoints}
+          loaded={loaded}
+          error={error}
+          onRetry={retryLoad}
+        />
+      ),
+    });
   }
 
   const handleCollapse = () => {
