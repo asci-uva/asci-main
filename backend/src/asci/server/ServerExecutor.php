@@ -1012,6 +1012,12 @@ $usedCosSim = True;
     //Ok, go ahead and end the session
     if(!($dbsession->endSession($session_id))) return $this->err("Something went wrong when ending the session");
 
+    try {
+      $this->taskService->recountForSession($session_id, $session->getCourseId());
+    } catch (\Throwable $e) {
+      $this->logger->error("Task recount failed for session $session_id: " . $e->getMessage());
+    }
+
     /* Make all group sessions FROM this one inactive */
     if(!($dbgroupmap->endAllSessionsFrom($session_id))) return $this->err("Error ending group sessions from this one");
 

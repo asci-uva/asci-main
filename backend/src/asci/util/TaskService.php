@@ -9,17 +9,39 @@ namespace asci\util;
 class TaskService
 {
     private $db;
+    private $taskStore;
     private $taskProgressStore;
 
     public function __construct($db)
     {
         $this->db = $db;
+        $this->taskStore = new \asci\server\database\DBTask($db);
         $this->taskProgressStore = new \asci\server\database\DBTaskProgress($db);
     }
 
     public function recountTask($task) {
         [$sql, $params] = TaskSources::recountQuery($task);
         $this->taskProgressStore->upsertSourceCounts($sql, $params);
+    }
+
+    public function recountForUsers($course_id, $source, $user_ids) {
+        if (count($user_ids) === 0)
+            return;
+
+        foreach ($this->taskStore->getTasksForCourse($course_id, $source) as $task) {
+            [$sql, $params] = TaskSources::recountQuery($task, $user_ids);
+            $this->taskProgressStore->upsertSourceCounts($sql, $params);
+        }
+    }
+
+    public function recountForSession($session_id, $course_id) {
+        $rows = $this->db->fetchAll($this->db->query(
+            "SELECT DISTINCT user_id FROM session_users WHERE session_id = $1 AND role = 'student'",
+            [$session_id]
+        ));
+
+        $user_ids = array_map(fn($row) => (int)$row["user_id"], $rows ?: []);
+        $this->recountForUsers($course_id, "queue", $user_ids);
     }
 
     public function now() {
