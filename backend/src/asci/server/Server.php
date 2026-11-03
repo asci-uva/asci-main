@@ -890,6 +890,19 @@ class Server
                 $this->setResponse($executor->deleteTaskHandler($asciCourseId, $taskId));
                 break;
 
+            case "getTaskProgress":
+                $asciCourseId = $this->input["asciCourseId"];
+                $this->setResponse($executor->getTaskProgressHandler($asciCourseId));
+                break;
+
+            case "setTaskAdjustment":
+                $asciCourseId = $this->input["asciCourseId"];
+                $taskId = $this->input["taskId"] ?? null;
+                $studentId = $this->input["studentId"] ?? null;
+                $adjustment = $this->input["adjustment"] ?? null;
+                $this->setResponse($executor->setTaskAdjustmentHandler($asciCourseId, $taskId, $studentId, $adjustment));
+                break;
+
             default:
               throw new \asci\exceptions\ASCIException("Unknown command: {$this->input["command"]}"); 
 

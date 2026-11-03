@@ -76,6 +76,34 @@ class DBTaskProgress
     }
 
     /*
+     * Sets a student's net adjustment, leaving source_count untouched. Only
+     * writes when the user is enrolled as a student in the course. Returns
+     * ["source_count" => int, "adjustment" => int], or null when not enrolled.
+     */
+    public function setAdjustment($task_id, $course_id, $user_id, $adjustment) {
+        $row = $this->db->fetchRow($this->db->query(
+            "INSERT INTO task_progress (task_id, user_id, adjustment, updated_at)
+             SELECT \$1::int, \$2::int, \$3::int, now()
+             WHERE EXISTS (
+                SELECT 1 FROM user_courses
+                WHERE user_id = \$2 AND course_id = \$4 AND role = 'student'
+             )
+             ON CONFLICT (task_id, user_id)
+             DO UPDATE SET adjustment = EXCLUDED.adjustment, updated_at = now()
+             RETURNING source_count, adjustment",
+            [$task_id, $user_id, $adjustment, $course_id]
+        ));
+
+        if (!$row)
+            return null;
+
+        return [
+            "source_count" => (int)$row['source_count'],
+            "adjustment" => (int)$row['adjustment'],
+        ];
+    }
+
+    /*
      * Runs a SELECT producing (task_id, user_id, source_count) rows and upserts
      * them into task_progress, leaving adjustment untouched.
      */

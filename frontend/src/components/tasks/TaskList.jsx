@@ -3,7 +3,7 @@ import ConfirmModal from "../utils/ConfirmModal";
 import TaskFormModal from "./TaskFormModal";
 import { AWARD_MODE_LABELS, formatWindow, statusBadge } from "./taskFormat";
 
-function TaskList({ tasks, sources, loaded, error, onRetry, isInstructor, onSave, onDelete }) {
+function TaskList({ tasks, sources, loaded, error, onRetry, isInstructor, onSave, onDelete, selectedTaskId, onSelect }) {
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
@@ -54,7 +54,12 @@ function TaskList({ tasks, sources, loaded, error, onRetry, isInstructor, onSave
             {tasks.map((task) => {
               const badge = statusBadge(task.window_status);
               return (
-                <tr key={task.id}>
+                <tr
+                  key={task.id}
+                  className={task.id === selectedTaskId ? "table-active" : ""}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => onSelect(task.id)}
+                >
                   <td>
                     <b>{task.title}</b>
                     {task.description && <div className="small text-muted">{task.description}</div>}
@@ -70,7 +75,10 @@ function TaskList({ tasks, sources, loaded, error, onRetry, isInstructor, onSave
                       <button
                         type="button"
                         className="btn btn-sm btn-outline-secondary me-1"
-                        onClick={() => setEditing({ task })}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditing({ task });
+                        }}
                         aria-label={`Edit ${task.title}`}
                       >
                         <i className="bi-pencil"></i>
@@ -78,7 +86,10 @@ function TaskList({ tasks, sources, loaded, error, onRetry, isInstructor, onSave
                       <button
                         type="button"
                         className="btn btn-sm btn-outline-danger"
-                        onClick={() => setDeleting(task)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleting(task);
+                        }}
                         aria-label={`Delete ${task.title}`}
                       >
                         <i className="bi-trash"></i>
@@ -110,6 +121,9 @@ function TaskList({ tasks, sources, loaded, error, onRetry, isInstructor, onSave
       )}
 
       {body}
+      {loaded && !error && tasks.length > 0 && selectedTaskId == null && (
+        <p className="text-muted small mt-2 mb-0">Select a Task to see each student's progress.</p>
+      )}
 
       <TaskFormModal
         show={editing !== null}

@@ -4,8 +4,10 @@ import { useUser } from "../context/UserContext";
 import { isInstructorRole, isStaffRole } from "../utils/roles";
 import { postCommand } from "../utils/postCommand";
 import { errorMessage } from "../utils/errorMessage";
+import { useTaskProgress } from "../utils/useTaskProgress";
 import TaskList from "./TaskList";
 import MyTasks from "./MyTasks";
+import TaskStudents from "./TaskStudents";
 
 const NO_TASKS = [];
 const NO_SOURCES = {};
@@ -25,6 +27,15 @@ function Home(props) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
   const requestIdRef = useRef(0);
+  const [selectedTaskId, setSelectedTaskId] = useState(null);
+
+  const {
+    data: progressData,
+    loaded: progressLoaded,
+    error: progressError,
+    refresh: refreshProgress,
+    setAdjustment,
+  } = useTaskProgress(props.url, courseId, isStaff && tasksEnabled);
 
   const loadTasks = useCallback(() => {
     const requestId = ++requestIdRef.current;
@@ -87,6 +98,7 @@ function Home(props) {
         }
         toast.success(task ? `Saved ${data.task.title}` : `Created ${data.task.title}`);
         loadTasks();
+        refreshProgress();
         return true;
       })
       .catch((e) => {
@@ -108,7 +120,9 @@ function Home(props) {
           return;
         }
         toast.success(`Deleted ${task.title}`);
+        if (selectedTaskId === task.id) setSelectedTaskId(null);
         loadTasks();
+        refreshProgress();
       })
       .catch((e) => {
         console.log(e);
@@ -119,6 +133,11 @@ function Home(props) {
   const [sidebarCol, setSidebarCol] = useState("col-md-3");
   const [contentCol, setContentCol] = useState("page-container col-md-9");
 
+  const selectedTask =
+    progressData?.tasks.find((task) => task.id === selectedTaskId) ??
+    tasks.find((task) => task.id === selectedTaskId) ??
+    null;
+
   const tabs = [];
 
   if (isStaff) {
@@ -126,16 +145,32 @@ function Home(props) {
       key: "tasks",
       label: "Tasks",
       content: (
-        <TaskList
-          tasks={tasks}
-          sources={sources}
-          loaded={loaded}
-          error={error}
-          onRetry={retryLoad}
-          isInstructor={isInstructor}
-          onSave={saveTask}
-          onDelete={deleteTask}
-        />
+        <>
+          <TaskList
+            tasks={tasks}
+            sources={sources}
+            loaded={loaded}
+            error={error}
+            onRetry={retryLoad}
+            isInstructor={isInstructor}
+            onSave={saveTask}
+            onDelete={deleteTask}
+            selectedTaskId={selectedTask?.id ?? null}
+            onSelect={setSelectedTaskId}
+          />
+          {selectedTask && (
+            <div className="mt-4">
+              <TaskStudents
+                task={selectedTask}
+                progressData={progressData}
+                loaded={progressLoaded}
+                error={progressError}
+                onRetry={refreshProgress}
+                onAdjust={setAdjustment}
+              />
+            </div>
+          )}
+        </>
       ),
     });
   } else {

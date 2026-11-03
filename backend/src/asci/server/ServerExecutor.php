@@ -2998,6 +2998,75 @@ $usedCosSim = True;
     return ["success" => "true"];
   }
 
+  public function getTaskProgressHandler($asci_course_id) {
+    if (!$this->userCourseStore->userHasPermission($this->user, $asci_course_id, "task-progress"))
+      throw new \asci\exceptions\ASCIPermissionException("User does not have permission to view Task progress for this course");
+
+    if (!$this->tasksEnabled($asci_course_id))
+      return $this->err("Tasks are not enabled for this course");
+
+    $now = $this->taskService->now();
+    $tasks = [];
+    foreach ($this->taskStore->getTasksForCourse($asci_course_id) as $task) {
+      $task["window_status"] = \asci\util\TaskService::windowStatus($task, $now);
+      $tasks[] = $task;
+    }
+
+    $stored = $this->taskProgressStore->getProgressForCourse($asci_course_id);
+    $students = [];
+    $progress = [];
+    $totals = [];
+    foreach ($this->userStore->getStudentsForCourse($asci_course_id) as $student) {
+      $userId = (int)$student["id"];
+      $students[] = [
+        "user_id" => $userId,
+        "computing_id" => $student["computing_id"],
+        "fname" => $student["fname"],
+        "lname" => $student["lname"],
+      ];
+
+      $progress[$userId] = [];
+      $totals[$userId] = 0;
+      foreach ($tasks as $task) {
+        $cell = \asci\util\TaskService::cell($task, $stored[$task["id"]][$userId] ?? null);
+        $progress[$userId][$task["id"]] = $cell;
+        $totals[$userId] += $cell["points"];
+      }
+    }
+
+    return [
+      "success" => "true",
+      "now" => $now,
+      "tasks" => $tasks,
+      "students" => $students,
+      "progress" => (object)$progress,
+      "totals" => (object)$totals,
+    ];
+  }
+
+  public function setTaskAdjustmentHandler($asci_course_id, $task_id, $student_id, $adjustment) {
+    if (!$this->userCourseStore->userHasPermission($this->user, $asci_course_id, "task-progress"))
+      throw new \asci\exceptions\ASCIPermissionException("User does not have permission to adjust Task progress for this course");
+
+    if (!$this->tasksEnabled($asci_course_id))
+      return $this->err("Tasks are not enabled for this course");
+
+    $task = $this->getCourseTask($asci_course_id, $task_id);
+    if ($task === null)
+      return $this->err("Task not found");
+
+    if (!is_int($adjustment) || abs($adjustment) > 1000)
+      return $this->err("Adjustment must be a whole number between -1000 and 1000");
+
+    $raw = filter_var($student_id, FILTER_VALIDATE_INT) === false
+      ? null
+      : $this->taskProgressStore->setAdjustment($task["id"], $asci_course_id, (int)$student_id, $adjustment);
+    if ($raw === null)
+      return $this->err("Student is not enrolled in this course");
+
+    return ["success" => "true", "cell" => \asci\util\TaskService::cell($task, $raw)];
+  }
+
   private function tasksEnabled($course_id) {
     $settings = (new \asci\server\database\DBCourseSettings($this->db))->getCourseSettings($course_id);
     return $settings !== null && $settings->tasks_enabled === "t";

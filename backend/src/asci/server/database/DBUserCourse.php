@@ -188,6 +188,10 @@ class DBUserCourse
           if (\asci\util\Roles::isInstructorRole($role))
             return true;
           break;
+        case "task-progress":
+          if (\asci\util\Roles::isStaffRole($role))
+            return true;
+          break;
         case "llm-chat":
           return true;
         case "llm-summary":
