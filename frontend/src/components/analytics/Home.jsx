@@ -4,6 +4,7 @@ import { postCommand } from "../utils/postCommand";
 import { errorMessage } from "../utils/errorMessage";
 import { useCanvasLmsCourse } from "../utils/useCanvasLmsCourse";
 import { useExternalTools } from "../utils/useExternalTools";
+import { useTaskProgress } from "../utils/useTaskProgress";
 import { isStaffRole, isInstructorRole } from "../utils/roles";
 import StaffAnalytics from "./StaffAnalytics";
 import StudentSearch from "./StudentSearch";
@@ -12,13 +13,15 @@ import SubmissionStats from "./SubmissionStats";
 import OfficeHoursStats from "./OfficeHoursStats";
 import PiazzaStats from "./PiazzaStats";
 import StatComparison from "./StatComparison";
+import TaskStats from "./TaskStats";
 
 function Home(props) {
-  const { user, getCourse } = useUser();
+  const { user, getCourse, getCourseSettings } = useUser();
   const course = getCourse();
   const courseId = course.course_id;
   const isStaff = isStaffRole(course.role);
   const isInstructor = isInstructorRole(course.role);
+  const tasksEnabled = getCourseSettings()?.tasks_enabled === "t";
 
   const [students, setStudents] = useState([]);
   const [submissions, setSubmissions] = useState([]);
@@ -58,6 +61,12 @@ function Home(props) {
   const canvasEnabled = externalTools.canvas === true;
   const gradescopeEnabled = externalTools.gradescope === true;
   const piazzaEnabled = externalTools.piazza === true;
+
+  const {
+    data: taskProgress,
+    loaded: taskProgressLoaded,
+    error: taskProgressError,
+  } = useTaskProgress(props.url, courseId, isStaff && tasksEnabled);
 
   useEffect(() => {
     if (!isStaff || !courseId) return;
@@ -252,6 +261,15 @@ function Home(props) {
                 lastUploadedAt={lastUploads.piazza}
                 loaded={piazzaLoaded}
                 error={piazzaError}
+              />
+            )}
+
+            {tasksEnabled && (
+              <TaskStats
+                student={selected}
+                data={taskProgress}
+                loaded={taskProgressLoaded}
+                error={taskProgressError}
               />
             )}
 

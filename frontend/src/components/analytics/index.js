@@ -6,6 +6,7 @@ export { default as SubmissionStats } from "./SubmissionStats";
 export { default as OfficeHoursStats } from "./OfficeHoursStats";
 export { default as PiazzaStats } from "./PiazzaStats";
 export { default as StatComparison } from "./StatComparison";
+export { default as TaskStats } from "./TaskStats";
 export { default as CollapsibleCard } from "./CollapsibleCard";
 export { default as TAWeek } from "./TAWeek";
 export { default as TAStats } from "./TAStats";
