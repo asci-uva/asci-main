@@ -5,6 +5,7 @@ import { isInstructorRole, isStaffRole } from "../utils/roles";
 import { postCommand } from "../utils/postCommand";
 import { errorMessage } from "../utils/errorMessage";
 import { useTaskProgress } from "../utils/useTaskProgress";
+import { downloadCsv } from "../utils/csv";
 import TaskList from "./TaskList";
 import MyTasks from "./MyTasks";
 import TaskStudents from "./TaskStudents";
@@ -129,6 +130,33 @@ function Home(props) {
         toast.error(errorMessage(e, `Failed to delete ${task.title}`));
       });
 
+  const exportCsv = () => {
+    const header = [
+      "Computing ID", "First Name", "Last Name",
+      ...progressData.tasks.map((task) => `${task.title} - Points Earned`),
+      "Total Points Earned",
+    ];
+    const rows = progressData.students.map((student) => [
+      student.computing_id,
+      student.fname,
+      student.lname,
+      ...progressData.tasks.map((task) => progressData.progress[student.user_id]?.[task.id]?.points ?? 0),
+      progressData.totals[student.user_id] ?? 0,
+    ]);
+
+    const today = new Date();
+    const date = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, "0"),
+      String(today.getDate()).padStart(2, "0"),
+    ].join("-");
+
+    downloadCsv(
+      `${course.mnemonic} ${course.number} ${course.name} (${course.semester}) - Tasks - ${date}.csv`,
+      [header, ...rows]
+    );
+  };
+
   const [sidebarOpen, setSidebarOpen] = useState("sidebar-visible");
   const [sidebarCol, setSidebarCol] = useState("col-md-3");
   const [contentCol, setContentCol] = useState("page-container col-md-9");
@@ -157,6 +185,8 @@ function Home(props) {
             onDelete={deleteTask}
             selectedTaskId={selectedTask?.id ?? null}
             onSelect={setSelectedTaskId}
+            onExport={exportCsv}
+            exportReady={progressLoaded && !progressError && progressData != null}
           />
           {selectedTask && (
             <div className="mt-4">

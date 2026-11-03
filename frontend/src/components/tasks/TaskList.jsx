@@ -3,7 +3,9 @@ import ConfirmModal from "../utils/ConfirmModal";
 import TaskFormModal from "./TaskFormModal";
 import { AWARD_MODE_LABELS, formatWindow, statusBadge } from "./taskFormat";
 
-function TaskList({ tasks, sources, loaded, error, onRetry, isInstructor, onSave, onDelete, selectedTaskId, onSelect }) {
+function TaskList({
+  tasks, sources, loaded, error, onRetry, isInstructor, onSave, onDelete, selectedTaskId, onSelect, onExport, exportReady,
+}) {
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
@@ -107,8 +109,16 @@ function TaskList({ tasks, sources, loaded, error, onRetry, isInstructor, onSave
 
   return (
     <>
-      {isInstructor && (
-        <div className="d-flex justify-content-end mb-3">
+      <div className="d-flex justify-content-end gap-2 mb-3">
+        <button
+          type="button"
+          className="btn btn-outline-secondary"
+          onClick={onExport}
+          disabled={!exportReady}
+        >
+          <i className="bi-download me-1"></i>Export CSV
+        </button>
+        {isInstructor && (
           <button
             type="button"
             className="btn btn-primary"
@@ -117,8 +127,8 @@ function TaskList({ tasks, sources, loaded, error, onRetry, isInstructor, onSave
           >
             <i className="bi-plus-lg me-1"></i>New Task
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       {body}
       {loaded && !error && tasks.length > 0 && selectedTaskId == null && (
