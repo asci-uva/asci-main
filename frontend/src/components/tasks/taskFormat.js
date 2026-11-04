@@ -6,7 +6,7 @@ export const AWARD_MODE_LABELS = {
 const STATUS_BADGES = {
   active: { label: "Active", className: "bg-success" },
   upcoming: { label: "Upcoming", className: "bg-info text-dark" },
-  ended: { label: "Ended", className: "bg-secondary" },
+  ended: { label: "Inactive", className: "bg-secondary" },
 };
 
 export function statusBadge(windowStatus) {

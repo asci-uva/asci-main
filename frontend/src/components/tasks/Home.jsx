@@ -8,7 +8,7 @@ import { useTaskProgress } from "../utils/useTaskProgress";
 import { downloadCsv } from "../utils/csv";
 import TaskList from "./TaskList";
 import MyTasks from "./MyTasks";
-import TaskStudents from "./TaskStudents";
+import StudentProgress from "./StudentProgress";
 
 const NO_TASKS = [];
 const NO_SOURCES = {};
@@ -28,7 +28,6 @@ function Home(props) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
   const requestIdRef = useRef(0);
-  const [selectedTaskId, setSelectedTaskId] = useState(null);
 
   const {
     data: progressData,
@@ -121,7 +120,6 @@ function Home(props) {
           return;
         }
         toast.success(`Deleted ${task.title}`);
-        if (selectedTaskId === task.id) setSelectedTaskId(null);
         loadTasks();
         refreshProgress();
       })
@@ -161,11 +159,6 @@ function Home(props) {
   const [sidebarCol, setSidebarCol] = useState("col-md-3");
   const [contentCol, setContentCol] = useState("page-container col-md-9");
 
-  const selectedTask =
-    progressData?.tasks.find((task) => task.id === selectedTaskId) ??
-    tasks.find((task) => task.id === selectedTaskId) ??
-    null;
-
   const tabs = [];
 
   if (isStaff) {
@@ -173,34 +166,31 @@ function Home(props) {
       key: "tasks",
       label: "Tasks",
       content: (
-        <>
-          <TaskList
-            tasks={tasks}
-            sources={sources}
-            loaded={loaded}
-            error={error}
-            onRetry={retryLoad}
-            isInstructor={isInstructor}
-            onSave={saveTask}
-            onDelete={deleteTask}
-            selectedTaskId={selectedTask?.id ?? null}
-            onSelect={setSelectedTaskId}
-            onExport={exportCsv}
-            exportReady={progressLoaded && !progressError && progressData != null}
-          />
-          {selectedTask && (
-            <div className="mt-4">
-              <TaskStudents
-                task={selectedTask}
-                progressData={progressData}
-                loaded={progressLoaded}
-                error={progressError}
-                onRetry={refreshProgress}
-                onAdjust={setAdjustment}
-              />
-            </div>
-          )}
-        </>
+        <TaskList
+          tasks={tasks}
+          sources={sources}
+          loaded={loaded}
+          error={error}
+          onRetry={retryLoad}
+          isInstructor={isInstructor}
+          onSave={saveTask}
+          onDelete={deleteTask}
+          onExport={exportCsv}
+          exportReady={progressLoaded && !progressError && progressData != null}
+        />
+      ),
+    });
+    tabs.push({
+      key: "student-progress",
+      label: "Student Progress",
+      content: (
+        <StudentProgress
+          progressData={progressData}
+          loaded={progressLoaded}
+          error={progressError}
+          onRetry={refreshProgress}
+          onAdjust={setAdjustment}
+        />
       ),
     });
   } else {

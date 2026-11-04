@@ -2,9 +2,10 @@ import React from "react";
 import TaskCard from "./TaskCard";
 
 const SECTIONS = [
-  { status: "active", label: "Active" },
-  { status: "upcoming", label: "Upcoming" },
-  { status: "ended", label: "Ended" },
+  { key: "active", label: "Active", match: (task) => task.window_status === "active" && !task.my_progress.completed },
+  { key: "upcoming", label: "Upcoming", match: (task) => task.window_status === "upcoming" && !task.my_progress.completed },
+  { key: "completed", label: "Completed", match: (task) => task.my_progress.completed },
+  { key: "ended", label: "Ended", match: (task) => task.window_status === "ended" && !task.my_progress.completed },
 ];
 
 function MyTasks({ tasks, sources, totalPoints, loaded, error, onRetry }) {
@@ -21,10 +22,10 @@ function MyTasks({ tasks, sources, totalPoints, loaded, error, onRetry }) {
     <>
       <h4 className="mb-3">Total points: {totalPoints}</h4>
 
-      {SECTIONS.map(({ status, label }) => {
-        const sectionTasks = tasks.filter((task) => task.window_status === status);
+      {SECTIONS.map(({ key, label, match }) => {
+        const sectionTasks = tasks.filter(match);
         return (
-          <section key={status} className="mb-4">
+          <section key={key} className="mb-4">
             <h5>{label}</h5>
             {sectionTasks.length === 0 ? (
               <p className="text-muted mb-0">None</p>

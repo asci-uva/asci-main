@@ -3,8 +3,26 @@ import ConfirmModal from "../utils/ConfirmModal";
 import TaskFormModal from "./TaskFormModal";
 import { AWARD_MODE_LABELS, formatWindow, statusBadge } from "./taskFormat";
 
+const SECTIONS = [
+  { status: "active", label: "Active" },
+  { status: "upcoming", label: "Upcoming" },
+  { status: "ended", label: "Ended" },
+];
+
+// Fixed widths so the columns line up across every section's table. Title takes
+// whatever width is left over.
+const COLUMNS = [
+  { label: "Title" },
+  { label: "Source", width: "14%" },
+  { label: "Progress needed", width: "8.75rem" },
+  { label: "Points", width: "8%" },
+  { label: "Award", width: "12%" },
+  { label: "Window", width: "20%" },
+];
+const ACTIONS_WIDTH = "6.5rem";
+
 function TaskList({
-  tasks, sources, loaded, error, onRetry, isInstructor, onSave, onDelete, selectedTaskId, onSelect, onExport, exportReady,
+  tasks, sources, loaded, error, onRetry, isInstructor, onSave, onDelete, onExport, exportReady,
 }) {
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -37,87 +55,79 @@ function TaskList({
       </p>
     );
   } else {
-    body = (
-      <div className="table-responsive">
-        <table className="table table-striped table-hover table-sm align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Title</th>
-              <th>Source</th>
-              <th>Progress needed</th>
-              <th>Points</th>
-              <th>Award</th>
-              <th>Window</th>
-              <th>Status</th>
-              {isInstructor && <th></th>}
-            </tr>
-          </thead>
-          <tbody className="table-group-divider">
-            {tasks.map((task) => {
-              const badge = statusBadge(task.window_status);
-              return (
-                <tr
-                  key={task.id}
-                  className={task.id === selectedTaskId ? "table-active" : ""}
-                  style={{ cursor: "pointer" }}
-                  onClick={() => onSelect(task.id)}
-                >
-                  <td>
-                    <b>{task.title}</b>
-                    {task.description && <div className="small text-muted">{task.description}</div>}
-                  </td>
-                  <td>{sources[task.source] ?? task.source}</td>
-                  <td>{task.target_count}</td>
-                  <td>{task.points}</td>
-                  <td>{AWARD_MODE_LABELS[task.award_mode] ?? task.award_mode}</td>
-                  <td>{formatWindow(task)}</td>
-                  <td><span className={`badge ${badge.className}`}>{badge.label}</span></td>
-                  {isInstructor && (
-                    <td className="text-nowrap text-end">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-secondary me-1"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditing({ task });
-                        }}
-                        aria-label={`Edit ${task.title}`}
-                      >
-                        <i className="bi-pencil"></i>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-danger"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDeleting(task);
-                        }}
-                        aria-label={`Delete ${task.title}`}
-                      >
-                        <i className="bi-trash"></i>
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    );
+    body = SECTIONS.map(({ status, label }, idx) => {
+      const sectionTasks = tasks.filter((task) => task.window_status === status);
+      const badge = statusBadge(status);
+      return (
+        <section key={status} className={idx < SECTIONS.length - 1 ? "mb-4" : ""}>
+          <h5>
+            {label}
+            <span className={`badge ${badge.className} ms-2`}>{sectionTasks.length}</span>
+          </h5>
+          {sectionTasks.length === 0 ? (
+            <p className="text-muted mb-0">None</p>
+          ) : (
+            <div className="table-responsive">
+              <table
+                className="table table-striped table-sm align-middle mb-0"
+                style={{ tableLayout: "fixed", minWidth: "56rem" }}
+              >
+                <colgroup>
+                  {COLUMNS.map((column) => <col key={column.label} style={{ width: column.width }} />)}
+                  {isInstructor && <col style={{ width: ACTIONS_WIDTH }} />}
+                </colgroup>
+                <thead>
+                  <tr>
+                    {COLUMNS.map((column) => <th key={column.label} className="text-nowrap">{column.label}</th>)}
+                    {isInstructor && <th></th>}
+                  </tr>
+                </thead>
+                <tbody className="table-group-divider">
+                  {sectionTasks.map((task) => (
+                    <tr key={task.id}>
+                      <td>
+                        <b>{task.title}</b>
+                        {task.description && <div className="small text-muted">{task.description}</div>}
+                      </td>
+                      <td>{sources[task.source] ?? task.source}</td>
+                      <td>{task.target_count}</td>
+                      <td>{task.points}</td>
+                      <td>{AWARD_MODE_LABELS[task.award_mode] ?? task.award_mode}</td>
+                      <td>{formatWindow(task)}</td>
+                      {isInstructor && (
+                        <td className="text-nowrap text-end">
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-secondary me-1"
+                            onClick={() => setEditing({ task })}
+                            aria-label={`Edit ${task.title}`}
+                          >
+                            <i className="bi-pencil"></i>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-danger"
+                            onClick={() => setDeleting(task)}
+                            aria-label={`Delete ${task.title}`}
+                          >
+                            <i className="bi-trash"></i>
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      );
+    });
   }
 
   return (
     <>
-      <div className="d-flex justify-content-end gap-2 mb-3">
-        <button
-          type="button"
-          className="btn btn-outline-secondary"
-          onClick={onExport}
-          disabled={!exportReady}
-        >
-          <i className="bi-download me-1"></i>Export CSV
-        </button>
+      <div className="d-flex gap-2 mb-3">
         {isInstructor && (
           <button
             type="button"
@@ -128,12 +138,17 @@ function TaskList({
             <i className="bi-plus-lg me-1"></i>New Task
           </button>
         )}
+        <button
+          type="button"
+          className="btn btn-outline-secondary ms-auto"
+          onClick={onExport}
+          disabled={!exportReady}
+        >
+          <i className="bi-download me-1"></i>Export CSV
+        </button>
       </div>
 
       {body}
-      {loaded && !error && tasks.length > 0 && selectedTaskId == null && (
-        <p className="text-muted small mt-2 mb-0">Select a Task to see each student's progress.</p>
-      )}
 
       <TaskFormModal
         show={editing !== null}
