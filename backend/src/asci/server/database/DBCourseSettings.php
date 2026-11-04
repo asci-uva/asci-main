@@ -34,12 +34,11 @@ class DBCourseSettings
             discord_server_id = COALESCE($2, discord_server_id),
             grouping_enabled = COALESCE($3, grouping_enabled),
             smart_grouping = COALESCE($4, smart_grouping),
-            show_quests = COALESCE($5, show_quests),
-            llm_enabled = COALESCE($6, llm_enabled),
-            archived = COALESCE($7, archived),
-            queue_enabled = COALESCE($8, queue_enabled),
-            tasks_enabled = COALESCE($9, tasks_enabled)
-            WHERE course_id = $10';
+            llm_enabled = COALESCE($5, llm_enabled),
+            archived = COALESCE($6, archived),
+            queue_enabled = COALESCE($7, queue_enabled),
+            tasks_enabled = COALESCE($8, tasks_enabled)
+            WHERE course_id = $9';
 
         // Normalize boolean values: handles PHP true/false, DB strings "t"/"f",
         // and JSON strings "true"/"false" so both EditCourseSettings and DiscordActivity work.
@@ -54,7 +53,6 @@ class DBCourseSettings
             $course_settings->discord_server_id,
             $boolParam($course_settings->grouping_enabled),
             $boolParam($course_settings->smart_grouping),
-            $boolParam($course_settings->show_quests),
             $boolParam($course_settings->llm_enabled),
             $boolParam($course_settings->archived),
             $boolParam($course_settings->queue_enabled),

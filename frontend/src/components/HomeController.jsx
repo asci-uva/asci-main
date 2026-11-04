@@ -7,7 +7,6 @@ import CourseRosterController from "./CourseRosterController";
 import AssessmentsController from "./AssessmentsController";
 import AnalyticsController from "./AnalyticsController";
 import TasksController from "./TasksController";
-import PointsController from "./PointsController";
 import SystemAdmin from "./SystemAdmin";
 import { Home, Cards } from "./home";
 import { Login, Error, Navigation, Logout, SelectCourseHome } from "./utils";
@@ -118,17 +117,6 @@ const HomeController = (props) => {
               documentRoot={props.documentRoot + "/tasks"}
               url={props.url}
               uploadurl={props.uploadurl}
-              debugMode={props.debugMode}
-            />
-          }
-        />
-        {/* Use PointsController for all points related routes */}
-        <Route
-          path={"points/*"}
-          element={
-            <PointsController
-              documentRoot={props.documentRoot + "/points"}
-              url={props.url}
               debugMode={props.debugMode}
             />
           }

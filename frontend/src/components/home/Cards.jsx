@@ -74,18 +74,6 @@ function Cards(props) {
           </div>
         </div>
       ) : null }
-      { settings!=null && settings.show_quests=="t" && course.role === "student" ? (
-      <div className="col-lg-4 col-md-6 mb-4">
-        <div className="card p-3">
-          <div className="card-img-top text-center">
-            <i className="bi-trophy home-icon"></i>
-          </div>
-          <div className="card-body">
-            <p className="card-text text-center"><Link to="points" className="btn btn-primary">Earn Points</Link></p>
-          </div>
-        </div>
-      </div>
-      ) : null }
       { isInstructorRole(course.role) ? (
       <div className="col-lg-4 col-md-6 mb-4">
         <div className="card p-3">

@@ -44,13 +44,6 @@ function Navigation(props) {
               </NavLink>
             </li>
             ) : null }
-            { settings!=null && settings.show_quests=="t" && course.role === "student" ? (
-              <li className="nav-item">
-                <NavLink className="nav-link" to="/asci/points">
-                  <i className="bi-trophy-fill"></i> Earn Points
-                </NavLink>
-              </li>
-            ) : null }
             { isInstructorRole(course.role) ? (
                 <li className="nav-item">
                   <NavLink className="nav-link" to="/asci/admin" end>

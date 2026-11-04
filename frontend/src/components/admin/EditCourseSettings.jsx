@@ -18,9 +18,6 @@ function EditCourseSettings(props) {
   /* Course Visibility Settings */
   const [archived, setArchived] = useState(courseSettings.archived == "t");
 
-  /* Quest Settings */
-  const [showQuests, setShowQuests] = useState(courseSettings.show_quests == "t");
-  
 
   const handleSubmit = () => {
     
@@ -32,7 +29,6 @@ function EditCourseSettings(props) {
     
     let newSettings = {
       course_id: course.course_id,
-      show_quests: showQuests,
       archived: archived,
     };
 
@@ -84,12 +80,6 @@ function EditCourseSettings(props) {
       console.log("changing boolean archived to " , element.checked);
       setArchived(element.checked);
     }
-
-  const handleShowQuestsChange = (e) => {
-      const element = e.target;
-      console.log("changing boolean showQuests to " , element.checked);
-      setShowQuests(element.checked);
-  }
 
   return (
     <>

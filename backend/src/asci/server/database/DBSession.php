@@ -336,15 +336,6 @@ class DBSession
 
     }
 
-    public function getCompletedOfficehoursCount ($userId, $courseId) {
-        $query = 'SELECT COUNT(*) FROM (sessions S JOIN session_users U on S.id=U.session_id) where U.user_id=$1 and S.course_id=$2 and (EXTRACT(EPOCH FROM exit_time - fulfillment_time)/60) >= 5';
-        $result = $this->db->query($query, array($userId, $courseId));
-        $row = $this->db->fetchrow($result);
-
-        return $row["count"];
-
-    }
-
     public function getOfficeHoursSessionsForCourse($courseId) {
         $query = 'SELECT S.id as session_id, U.user_id, Us.computing_id, S.entry_time, S.fulfillment_time, S.exit_time
             FROM (((sessions S JOIN session_users U on S.id=U.session_id) JOIN users Us on U.user_id=Us.id)
