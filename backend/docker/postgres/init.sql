@@ -122,7 +122,8 @@ CREATE TABLE course_settings (
   llm_enabled BOOL DEFAULT (true),
   archived BOOL DEFAULT (false),
   queue_enabled BOOL DEFAULT (true),
-  tasks_enabled BOOL DEFAULT (false)
+  tasks_enabled BOOL DEFAULT (false),
+  tasks_min_points INT NOT NULL DEFAULT 0 CHECK (tasks_min_points >= 0)
 );
 
 CREATE TABLE logs (
