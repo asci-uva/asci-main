@@ -9,15 +9,13 @@ const SECTIONS = [
   { status: "ended", label: "Ended" },
 ];
 
-// Fixed widths so the columns line up across every section's table. Title takes
-// whatever width is left over.
 const COLUMNS = [
   { label: "Title" },
   { label: "Source", width: "14%" },
   { label: "Progress needed", width: "8.75rem" },
   { label: "Points", width: "8%" },
   { label: "Award", width: "12%" },
-  { label: "Window", width: "20%" },
+  { label: "Availability", width: "20%" },
 ];
 const ACTIONS_WIDTH = "6.5rem";
 

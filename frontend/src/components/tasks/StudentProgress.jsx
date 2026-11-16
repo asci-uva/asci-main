@@ -12,6 +12,10 @@ function formatAdjustment(value) {
   return "0";
 }
 
+function formatAverage(value) {
+  return String(Math.round(value * 10) / 10);
+}
+
 function StudentProgress({ progressData, loaded, error, onRetry, onAdjust }) {
   const [selectedId, setSelectedId] = useState(null);
   const [pending, setPending] = useState({});
@@ -67,7 +71,7 @@ function StudentProgress({ progressData, loaded, error, onRetry, onAdjust }) {
             <thead>
               <tr>
                 <th>Task</th>
-                <th>Window</th>
+                <th>Availability</th>
                 <th>From source</th>
                 <th>Adjustment</th>
                 <th>Progress</th>
@@ -147,16 +151,93 @@ function StudentProgress({ progressData, loaded, error, onRetry, onAdjust }) {
     );
   };
 
+  const allStudentsTable = () => {
+    if (tasks.length === 0)
+      return <p className="text-muted mb-0">No Tasks have been created for this course yet.</p>;
+    if (students.length === 0) return null;
+
+    const count = students.length;
+    const cellFor = (student, task) => progressData.progress[student.user_id]?.[task.id] ?? EMPTY_CELL;
+    const avgPoints =
+      students.reduce((sum, student) => sum + (progressData.totals[student.user_id] ?? 0), 0) / count;
+    const avgCompleted =
+      students.reduce(
+        (sum, student) => sum + tasks.filter((task) => cellFor(student, task).completed).length,
+        0
+      ) / count;
+
+    return (
+      <>
+        <p className="mb-3">
+          <b>{formatAverage(avgPoints)}</b> average total points · Average <b>{formatAverage(avgCompleted)}</b> of{" "}
+          {tasks.length} {tasks.length === 1 ? "Task" : "Tasks"} completed
+        </p>
+
+        <div className="table-responsive">
+          <table className="table table-striped table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Availability</th>
+                <th>Avg points</th>
+                <th>Avg completion</th>
+              </tr>
+            </thead>
+            <tbody className="table-group-divider">
+              {tasks.map((task) => {
+                const badge = statusBadge(task.window_status);
+                const taskPoints = students.reduce((sum, student) => sum + cellFor(student, task).points, 0);
+                const completedCount = students.filter((student) => cellFor(student, task).completed).length;
+                const percent = Math.round((completedCount / count) * 100);
+
+                return (
+                  <tr key={task.id}>
+                    <td>
+                      {task.title}
+                      <span className={`badge ${badge.className} ms-2`}>{badge.label}</span>
+                    </td>
+                    <td className="small">{formatWindow(task)}</td>
+                    <td>{formatAverage(taskPoints / count)} / {task.points}</td>
+                    <td style={{ minWidth: 10 + "em" }}>
+                      <div className="small">
+                        {completedCount} / {count} ({percent}%)
+                      </div>
+                      <div
+                        className="progress"
+                        style={{ height: 6 + "px" }}
+                        role="progressbar"
+                        aria-label={`${task.title} completion`}
+                        aria-valuenow={completedCount}
+                        aria-valuemin="0"
+                        aria-valuemax={count}
+                      >
+                        <div
+                          className={`progress-bar${completedCount === count ? " bg-success" : ""}`}
+                          style={{ width: percent + "%" }}
+                        ></div>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </>
+    );
+  };
+
   return (
     <>
       <StudentSearch
         students={students}
         selected={selected}
         loaded={loaded}
+        allOption
         onSelect={(student) => setSelectedId(student?.user_id ?? null)}
       />
 
-      {selected !== null && progressTable()}
+      {selected !== null ? progressTable() : allStudentsTable()}
     </>
   );
 }

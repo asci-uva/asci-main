@@ -1,5 +1,7 @@
 import React, { useRef, useState } from "react";
 
+const ALL_STUDENTS_LABEL = "All Students";
+
 function fullName(student) {
   return [student.fname, student.lname].filter(Boolean).join(" ");
 }
@@ -21,6 +23,7 @@ function StudentSearch(props) {
   const students = props.students || [];
   const trimmed = query.trim().toLowerCase();
   const results = trimmed === "" ? students : students.filter((s) => matches(s, trimmed));
+  const showAll = props.allOption === true && ALL_STUDENTS_LABEL.toLowerCase().includes(trimmed);
 
   const select = (student) => {
     setQuery("");
@@ -49,13 +52,13 @@ function StudentSearch(props) {
           autoComplete="off"
         />
 
-        {open && students.length > 0 && (
+        {open && (props.allOption === true || students.length > 0) && (
           <div
             className="position-absolute w-100 shadow overflow-auto bg-body"
             style={{ maxHeight: 260 + "px", top: 100 + "%", left: 0, zIndex: 1000 }}
             onMouseDown={(e) => e.preventDefault()}
           >
-            {results.length === 0 ? (
+            {results.length === 0 && !showAll ? (
               <div className="list-group">
                 <div className="list-group-item text-muted">
                   No students match "{query}".
@@ -63,6 +66,17 @@ function StudentSearch(props) {
               </div>
             ) : (
               <ul className="list-group">
+                {showAll && (
+                  <li key="all-students" className="list-group-item p-0">
+                    <button
+                      type="button"
+                      className="btn btn-link text-decoration-none w-100 text-start fw-bold"
+                      onClick={() => select(null)}
+                    >
+                      {ALL_STUDENTS_LABEL}
+                    </button>
+                  </li>
+                )}
                 {results.map((student) => (
                   <li key={student.computing_id} className="list-group-item p-0">
                     <button
@@ -87,7 +101,7 @@ function StudentSearch(props) {
         </p>
       )}
 
-      {props.selected && (
+      {props.selected ? (
         <p className="mb-0">
           Showing <b>{fullName(props.selected)}</b>
           <button
@@ -98,6 +112,12 @@ function StudentSearch(props) {
             Clear
           </button>
         </p>
+      ) : (
+        props.allOption === true && students.length > 0 && (
+          <p className="mb-0">
+            Showing <b>{ALL_STUDENTS_LABEL}</b>
+          </p>
+        )
       )}
     </div>
   );
