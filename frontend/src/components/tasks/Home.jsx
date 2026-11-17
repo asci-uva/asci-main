@@ -138,6 +138,25 @@ function Home(props) {
         toast.error(errorMessage(e, `Failed to delete ${task.title}`));
       });
 
+  const awardManual = (task, computingIds, awarded, checkIn = false) =>
+    postCommand(props.url, {
+      asciCourseId: courseId,
+      command: "awardManualTask",
+      taskId: task.id,
+      computingIds,
+      awarded,
+      checkIn,
+      user: user.userid
+    })
+      .then((data) => {
+        if (data.success === "true") refreshProgress();
+        return data;
+      })
+      .catch((e) => {
+        console.log(e);
+        return { success: "false", error: errorMessage(e, "Failed to reach the server") };
+      });
+
   const saveMinPoints = (value) =>
     postCommand(props.url, {
       asciCourseId: courseId,
@@ -213,6 +232,10 @@ function Home(props) {
           minPoints={minPoints}
           maxPoints={maxPoints}
           onSaveMinPoints={saveMinPoints}
+          progressData={progressData}
+          progressLoaded={progressLoaded}
+          progressError={progressError}
+          onAward={awardManual}
         />
       ),
     });

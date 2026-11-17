@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import ConfirmModal from "../utils/ConfirmModal";
 import TaskFormModal from "./TaskFormModal";
+import ManualAwardModal from "./ManualAwardModal";
 import MinPointsSetting from "./MinPointsSetting";
 import { AWARD_MODE_LABELS, formatWindow, statusBadge } from "./taskFormat";
 
@@ -18,14 +19,20 @@ const COLUMNS = [
   { label: "Award", width: "12%" },
   { label: "Availability", width: "20%" },
 ];
-const ACTIONS_WIDTH = "6.5rem";
+const ACTIONS_WIDTH = "9.5rem";
 
 function TaskList({
   tasks, sources, sourceRules, loaded, error, onRetry, isInstructor, onSave, onDelete, onExport, exportReady,
   minPoints, maxPoints, onSaveMinPoints,
+  progressData, progressLoaded, progressError, onAward, onOpenCheckIn,
 }) {
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [awardingId, setAwardingId] = useState(null);
+
+  const awarding = awardingId === null ? null : tasks.find((task) => task.id === awardingId) ?? null;
+  const isManual = (task) => task.source === "manual";
+  const showActions = isInstructor || tasks.some(isManual);
 
   const handleSave = (fields) =>
     onSave(editing.task ?? null, fields).then((saved) => {
@@ -74,12 +81,12 @@ function TaskList({
               >
                 <colgroup>
                   {COLUMNS.map((column) => <col key={column.label} style={{ width: column.width }} />)}
-                  {isInstructor && <col style={{ width: ACTIONS_WIDTH }} />}
+                  {showActions && <col style={{ width: ACTIONS_WIDTH }} />}
                 </colgroup>
                 <thead>
                   <tr>
                     {COLUMNS.map((column) => <th key={column.label} className="text-nowrap">{column.label}</th>)}
-                    {isInstructor && <th></th>}
+                    {showActions && <th></th>}
                   </tr>
                 </thead>
                 <tbody className="table-group-divider">
@@ -94,24 +101,39 @@ function TaskList({
                       <td>{task.points}</td>
                       <td>{AWARD_MODE_LABELS[task.award_mode] ?? task.award_mode}</td>
                       <td>{formatWindow(task)}</td>
-                      {isInstructor && (
+                      {showActions && (
                         <td className="text-nowrap text-end">
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-secondary me-1"
-                            onClick={() => setEditing({ task })}
-                            aria-label={`Edit ${task.title}`}
-                          >
-                            <i className="bi-pencil"></i>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-danger"
-                            onClick={() => setDeleting(task)}
-                            aria-label={`Delete ${task.title}`}
-                          >
-                            <i className="bi-trash"></i>
-                          </button>
+                          {isManual(task) && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-primary me-1"
+                              onClick={() => setAwardingId(task.id)}
+                              aria-label={`Award ${task.title}`}
+                              title="Award"
+                            >
+                              <i className="bi-award"></i>
+                            </button>
+                          )}
+                          {isInstructor && (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline-secondary me-1"
+                                onClick={() => setEditing({ task })}
+                                aria-label={`Edit ${task.title}`}
+                              >
+                                <i className="bi-pencil"></i>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline-danger"
+                                onClick={() => setDeleting(task)}
+                                aria-label={`Delete ${task.title}`}
+                              >
+                                <i className="bi-trash"></i>
+                              </button>
+                            </>
+                          )}
                         </td>
                       )}
                     </tr>
@@ -166,6 +188,18 @@ function TaskList({
         sourceRules={sourceRules}
         onCancel={() => setEditing(null)}
         onSave={handleSave}
+      />
+
+      <ManualAwardModal
+        show={awarding !== null}
+        task={awarding}
+        students={progressData?.students}
+        progress={progressData?.progress}
+        progressLoaded={progressLoaded}
+        progressError={progressError}
+        onAward={onAward}
+        onOpenCheckIn={onOpenCheckIn}
+        onClose={() => setAwardingId(null)}
       />
 
       <ConfirmModal
