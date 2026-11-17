@@ -152,6 +152,29 @@ class ServerExecutor{
    * @return bool login success
    */
   public function loginHandler($computing_id, $password=null){
+    $user = $this->authenticateCredentials($computing_id, $password);
+
+    $result = [];
+
+    // Authentication checks were successful, so allow the user to continue
+    $result["user"] = $user->toArray();
+    $courses = $this->getCoursesHandler($computing_id);
+    if ($courses["success"] == "true") {
+      $result["courses"] = $courses["courses"];
+    }
+    $result["success"] = "true";
+
+    $_SESSION["uid"] = $user->getComputingId();
+    $this->logger->addDebug("Set SESSION Variable for user {$user->getComputingId()}", $_SESSION);
+
+    return $result;
+  }
+
+  /*
+   * Checks a username and password the same way login does, without touching
+   * the session. Returns the User, or throws ASCIAuthenticationException.
+   */
+  private function authenticateCredentials($computing_id, $password=null){
     if (empty($computing_id))
       throw new \asci\exceptions\ASCIAuthenticationException("Username not provided");
 
@@ -162,7 +185,6 @@ class ServerExecutor{
       throw new \asci\exceptions\ASCIAuthenticationException("User not found"); 
     }
     
-    $result = [];
     if (\asci\Config::$AUTH_MODE == "password") {
       // password is required
       if (empty($password))
@@ -179,18 +201,28 @@ class ServerExecutor{
         throw new \asci\exceptions\ASCIAuthenticationException("Authentication Mode not allowed by the system");
     }
 
-    // Authentication checks were successful, so allow the user to continue
-    $result["user"] = $user->toArray();
-    $courses = $this->getCoursesHandler($computing_id);
-    if ($courses["success"] == "true") {
-      $result["courses"] = $courses["courses"];
+    return $user;
+  }
+
+  /*
+   * Confirms the credentials belong to the logged-in user (e.g. to exit Task
+   * Check In). Does not change the session.
+   */
+  public function verifyLoginHandler($computing_id, $password){
+    if (!is_string($computing_id) || ($password !== null && !is_string($password)))
+      return $this->err("Invalid username or password");
+
+    try {
+      $verified = $this->authenticateCredentials(trim($computing_id), $password);
+    } catch (\asci\exceptions\ASCIAuthenticationException $e) {
+      return $this->err("Invalid username or password");
     }
-    $result["success"] = "true";
 
-    $_SESSION["uid"] = $user->getComputingId();
-    $this->logger->addDebug("Set SESSION Variable for user {$user->getComputingId()}", $_SESSION);
+    if ($this->user === null
+        || strtolower($verified->getComputingId()) !== strtolower($this->user->getComputingId()))
+      return $this->err("These credentials don't match the staff member who started Check In");
 
-    return $result;
+    return ["success" => "true"];
   }
 
   /*
@@ -2893,6 +2925,103 @@ $usedCosSim = True;
       return $this->err("Student is not enrolled in this course");
 
     return ["success" => "true", "cell" => \asci\util\TaskService::cell($task, $raw)];
+  }
+
+  /*
+   * Awards ($awarded true) or removes a Manual Task for students by computing
+   * id. $check_in limits it to awarding while the Task is active (Check In page).
+   */
+  public function awardManualTaskHandler($asci_course_id, $task_id, $computing_ids, $awarded, $check_in = false) {
+    if (!$this->userCourseStore->userHasPermission($this->user, $asci_course_id, "task-progress"))
+      throw new \asci\exceptions\ASCIPermissionException("User does not have permission to award Tasks for this course");
+
+    if (!$this->tasksEnabled($asci_course_id))
+      return $this->err("Tasks are not enabled for this course");
+
+    $task = $this->getCourseTask($asci_course_id, $task_id);
+    if ($task === null)
+      return $this->err("Task not found");
+    if ($task["source"] !== "manual")
+      return $this->err("Only Manual Tasks can be awarded");
+
+    if (!is_bool($awarded) || !is_bool($check_in))
+      return $this->err("Missing award details");
+
+    if (!is_array($computing_ids) || count($computing_ids) === 0 || count($computing_ids) > 5000)
+      return $this->err("Provide between 1 and 5000 computing IDs");
+
+    $ids = [];
+    foreach ($computing_ids as $id) {
+      if (!is_string($id))
+        return $this->err("Computing IDs must be text");
+      $id = strtolower(trim($id));
+      if ($id !== "")
+        $ids[$id] = true;
+    }
+    $ids = array_keys($ids);
+    if (count($ids) === 0)
+      return $this->err("Provide between 1 and 5000 computing IDs");
+
+    if ($check_in) {
+      if (!$awarded)
+        return $this->err("Check In can only award Tasks");
+      if (\asci\util\TaskService::windowStatus($task, $this->taskService->now()) !== "active")
+        return $this->err("Check In is only available while the Task is active");
+    }
+
+    $studentsById = [];
+    foreach ($this->userStore->getStudentsForCourse($asci_course_id) as $student)
+      $studentsById[strtolower($student["computing_id"])] = $student;
+
+    $userIds = [];
+    $notFound = [];
+    foreach ($ids as $id) {
+      if (isset($studentsById[$id]))
+        $userIds[] = (int)$studentsById[$id]["id"];
+      else
+        $notFound[] = $id;
+    }
+
+    try {
+      $had = $this->taskProgressStore->setManualAward($task["id"], $asci_course_id, $userIds, $awarded);
+    } catch (\Throwable $e) {
+      $this->logger->error("Failed to award Task: " . $e->getMessage());
+      return $this->err($awarded ? "Failed to award Task" : "Failed to remove Task award");
+    }
+
+    $changed = [];
+    $unchanged = [];
+    foreach ($ids as $id) {
+      if (!isset($studentsById[$id]))
+        continue;
+
+      $student = $studentsById[$id];
+      $userId = (int)$student["id"];
+      if (!array_key_exists($userId, $had)) {
+        $notFound[] = $id;
+        continue;
+      }
+
+      $entry = [
+        "user_id" => $userId,
+        "computing_id" => $student["computing_id"],
+        "fname" => $student["fname"],
+        "lname" => $student["lname"],
+        "pname" => $student["pname"],
+      ];
+      if ($had[$userId] === $awarded)
+        $unchanged[] = $entry;
+      else
+        $changed[] = $entry;
+    }
+
+    return [
+      "success" => "true",
+      "awarded" => $awarded,
+      "changed" => $changed,
+      "unchanged" => $unchanged,
+      "not_found" => $notFound,
+    ];
   }
 
   public function setTaskMinPointsHandler($asci_course_id, $points) {

@@ -822,6 +822,21 @@ class Server
                 $this->setResponse($executor->setTaskMinPointsHandler($asciCourseId, $minPoints));
                 break;
 
+            case "awardManualTask":
+                $asciCourseId = $this->input["asciCourseId"];
+                $taskId = $this->input["taskId"] ?? null;
+                $computingIds = $this->input["computingIds"] ?? null;
+                $awarded = $this->input["awarded"] ?? null;
+                $checkIn = $this->input["checkIn"] ?? false;
+                $this->setResponse($executor->awardManualTaskHandler($asciCourseId, $taskId, $computingIds, $awarded, $checkIn));
+                break;
+
+            case "verifyLogin":
+                $username = $this->input["username"] ?? null;
+                $password = $this->input["password"] ?? null;
+                $this->setResponse($executor->verifyLoginHandler($username, $password));
+                break;
+
             default:
               throw new \asci\exceptions\ASCIException("Unknown command: {$this->input["command"]}"); 
 

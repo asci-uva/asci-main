@@ -104,6 +104,49 @@ class DBTaskProgress
     }
 
     /*
+     * Awards (source_count 1) or removes (source_count 0) a Manual Task for the
+     * given users, resetting adjustment to 0 so the result is exactly earned or
+     * not. Only users enrolled as students in the course are written. Returns
+     * [user_id => bool had it before], one entry per user written.
+     */
+    public function setManualAward($task_id, $course_id, $user_ids, $awarded) {
+        if (count($user_ids) === 0)
+            return [];
+
+        $rows = $this->db->fetchAll($this->db->query(
+            "WITH targets AS (
+                SELECT user_id FROM user_courses
+                WHERE course_id = \$2 AND role = 'student' AND user_id = ANY(\$3::int[])
+             ), before AS (
+                SELECT T.user_id,
+                       COALESCE(P.source_count, 0) + COALESCE(P.adjustment, 0) >= K.target_count AS had
+                FROM targets T
+                CROSS JOIN (SELECT target_count FROM tasks WHERE id = \$1) K
+                LEFT JOIN task_progress P ON P.task_id = \$1 AND P.user_id = T.user_id
+             ), written AS (
+                INSERT INTO task_progress (task_id, user_id, source_count, adjustment, updated_at)
+                SELECT \$1::int, user_id, \$4::int, 0, now() FROM targets
+                ON CONFLICT (task_id, user_id)
+                DO UPDATE SET source_count = EXCLUDED.source_count, adjustment = 0, updated_at = now()
+                RETURNING user_id
+             )
+             SELECT B.user_id, B.had FROM before B JOIN written W ON W.user_id = B.user_id",
+            [
+                $task_id,
+                $course_id,
+                '{' . implode(',', array_map('intval', $user_ids)) . '}',
+                $awarded ? 1 : 0,
+            ]
+        ));
+
+        $had = [];
+        foreach ($rows ?: [] as $row)
+            $had[(int)$row['user_id']] = $row['had'] === 't' || $row['had'] === true;
+
+        return $had;
+    }
+
+    /*
      * Runs a SELECT producing (task_id, user_id, source_count) rows and upserts
      * them into task_progress, leaving adjustment untouched.
      */
