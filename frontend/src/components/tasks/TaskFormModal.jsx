@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from "react";
 
 const TITLE_MAX = 200;
+const NO_SOURCE_RULES = {};
+const TARGET_LABELS = { queue: "Visits needed" };
+const DEFAULT_TARGET_LABEL = "Progress needed";
+
+function targetLabel(source) {
+  return TARGET_LABELS[source] ?? DEFAULT_TARGET_LABEL;
+}
 
 function toInputDate(value) {
   return value ? value.slice(0, 16).replace(" ", "T") : "";
@@ -13,8 +20,18 @@ function fromInputDate(inputValue, original) {
   return inputValue.replace("T", " ") + ":00";
 }
 
-function emptyForm(sources) {
-  return {
+function applyRules(form, sourceRules) {
+  const fixed = sourceRules[form.source];
+  if (!fixed) return form;
+
+  const next = { ...form };
+  if (fixed.target_count !== undefined) next.target_count = String(fixed.target_count);
+  if (fixed.award_mode !== undefined) next.award_mode = fixed.award_mode;
+  return next;
+}
+
+function emptyForm(sources, sourceRules) {
+  return applyRules({
     title: "",
     description: "",
     source: Object.keys(sources)[0] ?? "",
@@ -23,7 +40,7 @@ function emptyForm(sources) {
     award_mode: "completion",
     start_at: "",
     end_at: "",
-  };
+  }, sourceRules);
 }
 
 function formFromTask(task) {
@@ -43,15 +60,15 @@ function isWholeNumber(value, min) {
   return /^\d+$/.test(value.trim()) && Number(value) >= min && Number(value) <= 2147483647;
 }
 
-function validate(form, sources) {
+function validate(form, sources, targetFixed) {
   const errors = {};
   const title = form.title.trim();
 
   if (title === "" || title.length > TITLE_MAX)
     errors.title = `Title must be between 1 and ${TITLE_MAX} characters`;
   if (!(form.source in sources)) errors.source = "Choose a source";
-  if (!isWholeNumber(form.target_count, 1))
-    errors.target_count = "Progress needed must be a whole number of at least 1";
+  if (!targetFixed && !isWholeNumber(form.target_count, 1))
+    errors.target_count = `${targetLabel(form.source)} must be a whole number of at least 1`;
   if (!isWholeNumber(form.points, 0)) errors.points = "Points must be a whole number of at least 0";
   if (form.start_at !== "" && form.end_at !== "" && form.start_at >= form.end_at)
     errors.end_at = "End must be after the start";
@@ -59,26 +76,33 @@ function validate(form, sources) {
   return errors;
 }
 
-function TaskFormModal({ show, task, sources, onCancel, onSave }) {
-  const [form, setForm] = useState(() => emptyForm(sources));
+function TaskFormModal({ show, task, sources, sourceRules = NO_SOURCE_RULES, onCancel, onSave }) {
+  const [form, setForm] = useState(() => emptyForm(sources, sourceRules));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!show) return;
-    setForm(task ? formFromTask(task) : emptyForm(sources));
+    setForm(task ? formFromTask(task) : emptyForm(sources, sourceRules));
     setErrors({});
     setSaving(false);
-  }, [show, task, sources]);
+  }, [show, task, sources, sourceRules]);
 
   if (!show) return null;
 
   const set = (field) => (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
+  const setSource = (e) =>
+    setForm((prev) => applyRules({ ...prev, source: e.target.value }, sourceRules));
+
+  const fixed = sourceRules[form.source] ?? {};
+  const targetFixed = fixed.target_count !== undefined;
+  const awardFixed = fixed.award_mode !== undefined;
+  const isManual = form.source === "manual";
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const found = validate(form, sources);
+    const found = validate(form, sources, targetFixed);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -164,27 +188,33 @@ function TaskFormModal({ show, task, sources, onCancel, onSave }) {
                   id="task-source"
                   className={"form-select" + invalid("source")}
                   value={form.source}
-                  onChange={set("source")}
+                  onChange={setSource}
+                  disabled={task !== null}
                 >
                   {Object.entries(sources).map(([key, label]) => (
                     <option key={key} value={key}>{label}</option>
                   ))}
                 </select>
                 {feedback("source")}
+                {task !== null && (
+                  <div className="form-text">Source can't be changed after creation.</div>
+                )}
               </div>
-              <div className="col-md-3">
-                <label htmlFor="task-target" className="form-label">Progress needed</label>
-                <input
-                  id="task-target"
-                  type="number"
-                  min="1"
-                  step="1"
-                  className={"form-control" + invalid("target_count")}
-                  value={form.target_count}
-                  onChange={set("target_count")}
-                />
-                {feedback("target_count")}
-              </div>
+              {!targetFixed && (
+                <div className="col-md-3">
+                  <label htmlFor="task-target" className="form-label">{targetLabel(form.source)}</label>
+                  <input
+                    id="task-target"
+                    type="number"
+                    min="1"
+                    step="1"
+                    className={"form-control" + invalid("target_count")}
+                    value={form.target_count}
+                    onChange={set("target_count")}
+                  />
+                  {feedback("target_count")}
+                </div>
+              )}
               <div className="col-md-3">
                 <label htmlFor="task-points" className="form-label">Points</label>
                 <input
@@ -200,44 +230,48 @@ function TaskFormModal({ show, task, sources, onCancel, onSave }) {
               </div>
             </div>
 
-            <div className="mb-3">
-              <div className="form-label">Award</div>
-              <div className="form-check form-check-inline">
-                <input
-                  id="task-award-completion"
-                  className="form-check-input"
-                  type="radio"
-                  name="task-award-mode"
-                  value="completion"
-                  checked={form.award_mode === "completion"}
-                  onChange={set("award_mode")}
-                />
-                <label className="form-check-label" htmlFor="task-award-completion">
-                  On completion
-                </label>
+            {!awardFixed && (
+              <div className="mb-3">
+                <div className="form-label">Award type</div>
+                <div className="form-check form-check-inline">
+                  <input
+                    id="task-award-completion"
+                    className="form-check-input"
+                    type="radio"
+                    name="task-award-mode"
+                    value="completion"
+                    checked={form.award_mode === "completion"}
+                    onChange={set("award_mode")}
+                  />
+                  <label className="form-check-label" htmlFor="task-award-completion">
+                    On completion
+                  </label>
+                </div>
+                <div className="form-check form-check-inline">
+                  <input
+                    id="task-award-partial-credit"
+                    className="form-check-input"
+                    type="radio"
+                    name="task-award-mode"
+                    value="partial_credit"
+                    checked={form.award_mode === "partial_credit"}
+                    onChange={set("award_mode")}
+                  />
+                  <label className="form-check-label" htmlFor="task-award-partial-credit">
+                    Partial credit
+                  </label>
+                </div>
               </div>
-              <div className="form-check form-check-inline">
-                <input
-                  id="task-award-partial-credit"
-                  className="form-check-input"
-                  type="radio"
-                  name="task-award-mode"
-                  value="partial_credit"
-                  checked={form.award_mode === "partial_credit"}
-                  onChange={set("award_mode")}
-                />
-                <label className="form-check-label" htmlFor="task-award-partial-credit">
-                  Partial credit
-                </label>
-              </div>
-            </div>
+            )}
 
             <div className="row g-3">
               {dateField("start_at", "Start (optional)")}
               {dateField("end_at", "End (optional)")}
             </div>
             <div className="form-text">
-              Only activity inside this window counts, including activity from before the Task was created.
+              {isManual
+                ? "Check In is only available while the Task is active."
+                : "Only activity inside this window counts, including activity from before the Task was created."}
             </div>
           </div>
           <div className="modal-footer">

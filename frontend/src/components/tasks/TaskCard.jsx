@@ -4,6 +4,7 @@ import { AWARD_MODE_LABELS, formatWindow } from "./taskFormat";
 function TaskCard({ task, sourceLabel }) {
   const { progress, points, completed } = task.my_progress;
   const percent = Math.round((progress / task.target_count) * 100);
+  const isManual = task.source === "manual";
 
   return (
     <div className="card h-100">
@@ -20,23 +21,39 @@ function TaskCard({ task, sourceLabel }) {
         {task.description && <p className="card-text">{task.description}</p>}
 
         <div className="mt-auto">
-          <div className="d-flex justify-content-between small mb-1">
-            <span>Progress</span>
-            <span>{progress} / {task.target_count}</span>
-          </div>
-          <div
-            className="progress mb-2"
-            role="progressbar"
-            aria-label={`${task.title} progress`}
-            aria-valuenow={progress}
-            aria-valuemin="0"
-            aria-valuemax={task.target_count}
-          >
-            <div
-              className={`progress-bar${completed ? " bg-success" : ""}`}
-              style={{ width: percent + "%" }}
-            ></div>
-          </div>
+          {isManual ? (
+            <div className="small mb-2">
+              {completed ? (
+                <span className="text-success">
+                  <i className="bi-check-circle-fill me-1"></i>Earned
+                </span>
+              ) : (
+                <span className="text-muted">
+                  <i className="bi-circle me-1"></i>Incomplete
+                </span>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="d-flex justify-content-between small mb-1">
+                <span>Progress</span>
+                <span>{progress} / {task.target_count}</span>
+              </div>
+              <div
+                className="progress mb-2"
+                role="progressbar"
+                aria-label={`${task.title} progress`}
+                aria-valuenow={progress}
+                aria-valuemin="0"
+                aria-valuemax={task.target_count}
+              >
+                <div
+                  className={`progress-bar${completed ? " bg-success" : ""}`}
+                  style={{ width: percent + "%" }}
+                ></div>
+              </div>
+            </>
+          )}
           <div className="d-flex justify-content-between small">
             <span><b>{points}</b> / {task.points} points</span>
             <span className="text-muted">{AWARD_MODE_LABELS[task.award_mode] ?? task.award_mode}</span>

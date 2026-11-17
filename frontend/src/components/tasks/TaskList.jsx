@@ -21,7 +21,7 @@ const COLUMNS = [
 const ACTIONS_WIDTH = "6.5rem";
 
 function TaskList({
-  tasks, sources, loaded, error, onRetry, isInstructor, onSave, onDelete, onExport, exportReady,
+  tasks, sources, sourceRules, loaded, error, onRetry, isInstructor, onSave, onDelete, onExport, exportReady,
   minPoints, maxPoints, onSaveMinPoints,
 }) {
   const [editing, setEditing] = useState(null);
@@ -90,7 +90,7 @@ function TaskList({
                         {task.description && <div className="small text-muted">{task.description}</div>}
                       </td>
                       <td>{sources[task.source] ?? task.source}</td>
-                      <td>{task.target_count}</td>
+                      <td>{sourceRules[task.source]?.target_count !== undefined ? "—" : task.target_count}</td>
                       <td>{task.points}</td>
                       <td>{AWARD_MODE_LABELS[task.award_mode] ?? task.award_mode}</td>
                       <td>{formatWindow(task)}</td>
@@ -163,6 +163,7 @@ function TaskList({
         show={editing !== null}
         task={editing?.task ?? null}
         sources={sources}
+        sourceRules={sourceRules}
         onCancel={() => setEditing(null)}
         onSave={handleSave}
       />

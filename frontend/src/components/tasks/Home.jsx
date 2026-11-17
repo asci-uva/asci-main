@@ -12,6 +12,7 @@ import StudentProgress from "./StudentProgress";
 
 const NO_TASKS = [];
 const NO_SOURCES = {};
+const NO_SOURCE_RULES = {};
 
 function Home(props) {
   const { user, getCourse, getCourseSettings } = useUser();
@@ -24,6 +25,7 @@ function Home(props) {
 
   const [tasks, setTasks] = useState(NO_TASKS);
   const [sources, setSources] = useState(NO_SOURCES);
+  const [sourceRules, setSourceRules] = useState(NO_SOURCE_RULES);
   const [totalPoints, setTotalPoints] = useState(0);
   const [minPoints, setMinPoints] = useState(0);
   const [maxPoints, setMaxPoints] = useState(0);
@@ -55,6 +57,7 @@ function Home(props) {
         if (data.success === "true") {
           setTasks(data.tasks || NO_TASKS);
           setSources(data.sources || NO_SOURCES);
+          setSourceRules(data.source_rules || NO_SOURCE_RULES);
           setTotalPoints(data.total_points ?? 0);
           setMinPoints(data.min_points ?? 0);
           setMaxPoints(data.max_points ?? 0);
@@ -75,6 +78,7 @@ function Home(props) {
   useEffect(() => {
     setTasks(NO_TASKS);
     setSources(NO_SOURCES);
+    setSourceRules(NO_SOURCE_RULES);
     setTotalPoints(0);
     setMinPoints(0);
     setMaxPoints(0);
@@ -197,6 +201,7 @@ function Home(props) {
         <TaskList
           tasks={tasks}
           sources={sources}
+          sourceRules={sourceRules}
           loaded={loaded}
           error={error}
           onRetry={retryLoad}
