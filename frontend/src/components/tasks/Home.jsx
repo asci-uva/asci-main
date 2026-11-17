@@ -233,6 +233,8 @@ function Home(props) {
           tasks={tasks}
           sources={sources}
           totalPoints={totalPoints}
+          minPoints={minPoints}
+          maxPoints={maxPoints}
           loaded={loaded}
           error={error}
           onRetry={retryLoad}

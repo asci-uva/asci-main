@@ -8,7 +8,63 @@ const SECTIONS = [
   { key: "ended", label: "Ended", match: (task) => task.window_status === "ended" && !task.my_progress.completed },
 ];
 
-function MyTasks({ tasks, sources, totalPoints, loaded, error, onRetry }) {
+
+function PointsProgress({ totalPoints, minPoints, maxPoints }) {
+  const done = totalPoints >= minPoints;
+  const fillPercent = Math.min(totalPoints / maxPoints, 1) * 100;
+  const minPercent = Math.min(minPoints / maxPoints, 1) * 100;
+
+  return (
+    <div className="mb-4">
+      <div className="d-flex flex-wrap align-items-baseline gap-2 mb-2">
+        <h4 className="mb-0">
+          <b>{totalPoints}</b> / {minPoints} Points Required
+        </h4>
+        {done && (
+          <span className="text-success fw-semibold">
+            <i className="bi-check-circle-fill me-1"></i>Done
+          </span>
+        )}
+      </div>
+
+      <div className="d-flex align-items-center gap-3">
+        <div className="position-relative flex-grow-1">
+          <div
+            className="progress"
+            style={{ height: 12 + "px" }}
+            role="progressbar"
+            aria-label="Points earned"
+            aria-valuenow={totalPoints}
+            aria-valuemin="0"
+            aria-valuemax={maxPoints}
+          >
+            <div
+              className={`progress-bar${done ? " bg-success" : ""}`}
+              style={{ width: fillPercent + "%" }}
+            ></div>
+          </div>
+          <div
+            className="position-absolute rounded"
+            style={{
+              top: -4 + "px",
+              bottom: -4 + "px",
+              left: minPercent + "%",
+              width: 2 + "px",
+              transform: "translateX(-50%)",
+              backgroundColor: "var(--bs-body-color)",
+            }}
+            title={`Minimum: ${minPoints} points`}
+            role="img"
+            aria-label={`Minimum: ${minPoints} points`}
+          ></div>
+        </div>
+        <span className="text-muted text-nowrap">{maxPoints} Total Points</span>
+      </div>
+    </div>
+  );
+}
+
+function MyTasks({ tasks, sources, totalPoints, minPoints, maxPoints, loaded, error, onRetry }) {
   if (error)
     return (
       <div className="alert alert-danger d-flex justify-content-between align-items-center mb-0">
@@ -20,7 +76,11 @@ function MyTasks({ tasks, sources, totalPoints, loaded, error, onRetry }) {
 
   return (
     <>
-      <h4 className="mb-3">Total points: {totalPoints}</h4>
+      {minPoints > 0 && maxPoints > 0 ? (
+        <PointsProgress totalPoints={totalPoints} minPoints={minPoints} maxPoints={maxPoints} />
+      ) : (
+        <h4 className="mb-3">Total points: {totalPoints}</h4>
+      )}
 
       {SECTIONS.map(({ key, label, match }) => {
         const sectionTasks = tasks.filter(match);
