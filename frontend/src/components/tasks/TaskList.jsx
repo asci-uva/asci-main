@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import ConfirmModal from "../utils/ConfirmModal";
 import TaskFormModal from "./TaskFormModal";
+import MinPointsSetting from "./MinPointsSetting";
 import { AWARD_MODE_LABELS, formatWindow, statusBadge } from "./taskFormat";
 
 const SECTIONS = [
@@ -21,6 +22,7 @@ const ACTIONS_WIDTH = "6.5rem";
 
 function TaskList({
   tasks, sources, loaded, error, onRetry, isInstructor, onSave, onDelete, onExport, exportReady,
+  minPoints, maxPoints, onSaveMinPoints,
 }) {
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -145,6 +147,15 @@ function TaskList({
           <i className="bi-download me-1"></i>Export CSV
         </button>
       </div>
+
+      {loaded && !error && (
+        <MinPointsSetting
+          minPoints={minPoints}
+          maxPoints={maxPoints}
+          canEdit={isInstructor}
+          onSave={onSaveMinPoints}
+        />
+      )}
 
       {body}
 

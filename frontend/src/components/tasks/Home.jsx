@@ -25,6 +25,8 @@ function Home(props) {
   const [tasks, setTasks] = useState(NO_TASKS);
   const [sources, setSources] = useState(NO_SOURCES);
   const [totalPoints, setTotalPoints] = useState(0);
+  const [minPoints, setMinPoints] = useState(0);
+  const [maxPoints, setMaxPoints] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
   const requestIdRef = useRef(0);
@@ -54,6 +56,8 @@ function Home(props) {
           setTasks(data.tasks || NO_TASKS);
           setSources(data.sources || NO_SOURCES);
           setTotalPoints(data.total_points ?? 0);
+          setMinPoints(data.min_points ?? 0);
+          setMaxPoints(data.max_points ?? 0);
         } else {
           console.log(data.error);
           setError(true);
@@ -72,6 +76,8 @@ function Home(props) {
     setTasks(NO_TASKS);
     setSources(NO_SOURCES);
     setTotalPoints(0);
+    setMinPoints(0);
+    setMaxPoints(0);
     setLoaded(false);
     setError(false);
     if (tasksEnabled) loadTasks();
@@ -128,6 +134,28 @@ function Home(props) {
         toast.error(errorMessage(e, `Failed to delete ${task.title}`));
       });
 
+  const saveMinPoints = (value) =>
+    postCommand(props.url, {
+      asciCourseId: courseId,
+      command: "setTaskMinPoints",
+      minPoints: value,
+      user: user.userid
+    })
+      .then((data) => {
+        if (data.success !== "true") {
+          toast.error(errorMessage(data.error, "Failed to save minimum points"));
+          return false;
+        }
+        setMinPoints(data.min_points);
+        toast.success("Saved minimum points");
+        return true;
+      })
+      .catch((e) => {
+        console.log(e);
+        toast.error(errorMessage(e, "Failed to save minimum points"));
+        return false;
+      });
+
   const exportCsv = () => {
     const header = [
       "Computing ID", "First Name", "Last Name",
@@ -177,6 +205,9 @@ function Home(props) {
           onDelete={deleteTask}
           onExport={exportCsv}
           exportReady={progressLoaded && !progressError && progressData != null}
+          minPoints={minPoints}
+          maxPoints={maxPoints}
+          onSaveMinPoints={saveMinPoints}
         />
       ),
     });
