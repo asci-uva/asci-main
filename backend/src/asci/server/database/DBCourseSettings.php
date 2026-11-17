@@ -66,6 +66,18 @@ class DBCourseSettings
 
 
     /*
+     * Sets the minimum Task points a student must earn to be done; 0 means no minimum.
+     * Kept out of update() so saving the other course settings never touches it.
+     */
+    public function setTasksMinPoints($course_id, $points){
+        $query = 'UPDATE course_settings SET tasks_min_points = $1 WHERE course_id = $2';
+        $result = $this->db->query($query, array($points, $course_id));
+
+        if($result) return true;
+        else return false;
+    }
+
+    /*
      * Gets the course settings for the given course_id
      */
     public function getCourseSettings($course_id){

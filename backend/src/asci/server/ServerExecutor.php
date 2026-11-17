@@ -2726,18 +2726,21 @@ $usedCosSim = True;
     if (!$this->userCourseStore->userHasPermission($this->user, $asci_course_id, "view-tasks"))
       throw new \asci\exceptions\ASCIPermissionException("User does not have permission to view Tasks for this course");
 
-    if (!$this->tasksEnabled($asci_course_id))
+    $settings = $this->courseSettings($asci_course_id);
+    if ($settings === null || $settings->tasks_enabled !== "t")
       return $this->err("Tasks are not enabled for this course");
 
-    $role = $this->userCourseStore->getCourseForUser($this->user->getComputingId(), $asci_course_id)->getRole();
+    $role =$this->userCourseStore->getCourseForUser($this->user->getComputingId(), $asci_course_id)->getRole();
     $isStudent = $role === \asci\util\Roles::STUDENT;
     $myProgress = $isStudent ? $this->taskProgressStore->getProgressForUser($asci_course_id, $this->user->getId()) : [];
 
     $now = $this->taskService->now();
     $tasks = [];
     $totalPoints = 0;
+    $maxPoints = 0;
     foreach ($this->taskStore->getTasksForCourse($asci_course_id) as $task) {
       $task["window_status"] = \asci\util\TaskService::windowStatus($task, $now);
+      $maxPoints += $task["points"];
 
       if ($isStudent) {
         $cell = \asci\util\TaskService::cell($task, $myProgress[$task["id"]] ?? null);
@@ -2757,6 +2760,8 @@ $usedCosSim = True;
       "now" => $now,
       "sources" => \asci\util\TaskSources::labels(),
       "tasks" => $tasks,
+      "min_points" => (int)($settings->tasks_min_points ?? 0),
+      "max_points" => $maxPoints,
     ];
     if ($isStudent)
       $result["total_points"] = $totalPoints;
@@ -2886,8 +2891,36 @@ $usedCosSim = True;
     return ["success" => "true", "cell" => \asci\util\TaskService::cell($task, $raw)];
   }
 
+  public function setTaskMinPointsHandler($asci_course_id, $points) {
+    if (!$this->userCourseStore->userHasPermission($this->user, $asci_course_id, "manage-tasks"))
+      throw new \asci\exceptions\ASCIPermissionException("User does not have permission to manage Tasks for this course");
+
+    if (!$this->tasksEnabled($asci_course_id))
+      return $this->err("Tasks are not enabled for this course");
+
+    $maxPoints = 0;
+    foreach ($this->taskStore->getTasksForCourse($asci_course_id) as $task)
+      $maxPoints += $task["points"];
+
+    $parsed = $this->parseTaskInt($points, 0);
+    if ($parsed !== 0 && $maxPoints === 0)
+      return $this->err("Add Tasks with points before setting a minimum");
+    if ($parsed === null || $parsed > $maxPoints)
+      return $this->err("Minimum points must be a whole number between 0 and $maxPoints");
+
+    $settingsStore = new \asci\server\database\DBCourseSettings($this->db);
+    if (!$settingsStore->setTasksMinPoints($asci_course_id, $parsed))
+      return $this->err("Failed to save minimum points");
+
+    return ["success" => "true", "min_points" => $parsed];
+  }
+
+  private function courseSettings($course_id) {
+    return (new \asci\server\database\DBCourseSettings($this->db))->getCourseSettings($course_id);
+  }
+
   private function tasksEnabled($course_id) {
-    $settings = (new \asci\server\database\DBCourseSettings($this->db))->getCourseSettings($course_id);
+    $settings = $this->courseSettings($course_id);
     return $settings !== null && $settings->tasks_enabled === "t";
   }
 

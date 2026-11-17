@@ -816,6 +816,12 @@ class Server
                 $this->setResponse($executor->setTaskAdjustmentHandler($asciCourseId, $taskId, $studentId, $adjustment));
                 break;
 
+            case "setTaskMinPoints":
+                $asciCourseId = $this->input["asciCourseId"];
+                $minPoints = $this->input["minPoints"] ?? null;
+                $this->setResponse($executor->setTaskMinPointsHandler($asciCourseId, $minPoints));
+                break;
+
             default:
               throw new \asci\exceptions\ASCIException("Unknown command: {$this->input["command"]}"); 
 
