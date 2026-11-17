@@ -2759,6 +2759,7 @@ $usedCosSim = True;
       "success" => "true",
       "now" => $now,
       "sources" => \asci\util\TaskSources::labels(),
+      "source_rules" => (object)\asci\util\TaskSources::rules(),
       "tasks" => $tasks,
       "min_points" => (int)($settings->tasks_min_points ?? 0),
       "max_points" => $maxPoints,
@@ -2799,6 +2800,9 @@ $usedCosSim = True;
     [$fields, $error] = $this->validateTaskInput($input);
     if ($error !== null)
       return $this->err($error);
+
+    if ($fields["source"] !== $task["source"])
+      return $this->err("A Task's source can't be changed after it is created");
 
     return $this->saveTaskAndRecount(function () use ($task, $fields) {
       $updated = $this->taskStore->updateTask($task["id"], $fields);
@@ -2980,6 +2984,9 @@ $usedCosSim = True;
     $source = $input["source"] ?? null;
     if (!\asci\util\TaskSources::isValid($source))
       return [null, "Unknown Task source"];
+
+    // A source's fixed fields (e.g. Manual: 1, completion) override the client's values
+    $input = array_merge($input, \asci\util\TaskSources::fixedFields($source));
 
     $target_count = $this->parseTaskInt($input["target_count"] ?? null, 1);
     if ($target_count === null)

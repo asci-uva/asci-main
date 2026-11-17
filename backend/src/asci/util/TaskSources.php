@@ -8,11 +8,19 @@ namespace asci\util;
  * To add a source: add an entry to $SOURCES, a branch in recountQuery() that
  * counts each student's progress from that source's history, and a call to
  * TaskService::recountForUsers() from the source's event point.
+ *
+ * A source may set "fixed" Task fields that override what the client sends.
+ * A source with no history to count (e.g. "manual", whose source_count is set
+ * directly by staff awards) returns null from recountQuery().
  */
 class TaskSources
 {
     public static $SOURCES = [
         "queue" => ["label" => "Office hours visits (Queue)"],
+        "manual" => [
+            "label" => "Manual",
+            "fixed" => ["target_count" => 1, "award_mode" => "completion"],
+        ],
     ];
 
     public static function isValid($source) {
@@ -25,6 +33,20 @@ class TaskSources
             $labels[$key] = $source["label"];
 
         return $labels;
+    }
+
+    public static function fixedFields($source) {
+        return self::$SOURCES[$source]["fixed"] ?? [];
+    }
+
+    public static function rules() {
+        $rules = [];
+        foreach (self::$SOURCES as $key => $source) {
+            if (!empty($source["fixed"]))
+                $rules[$key] = $source["fixed"];
+        }
+
+        return $rules;
     }
 
     public static function recountQuery($task, $user_ids = null) {
@@ -54,6 +76,8 @@ class TaskSources
                       AND (\$5::int[] IS NULL OR UC.user_id = ANY(\$5::int[]))
                     GROUP BY UC.user_id";
                 return [$sql, $params];
+            case "manual":
+                return null;
             default:
                 throw new \InvalidArgumentException("Unknown Task source: " . $task["source"]);
         }

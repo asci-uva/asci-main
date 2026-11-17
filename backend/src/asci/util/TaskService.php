@@ -20,7 +20,11 @@ class TaskService
     }
 
     public function recountTask($task) {
-        [$sql, $params] = TaskSources::recountQuery($task);
+        $query = TaskSources::recountQuery($task);
+        if ($query === null)
+            return;
+
+        [$sql, $params] = $query;
         $this->taskProgressStore->upsertSourceCounts($sql, $params);
     }
 
@@ -29,7 +33,11 @@ class TaskService
             return;
 
         foreach ($this->taskStore->getTasksForCourse($course_id, $source) as $task) {
-            [$sql, $params] = TaskSources::recountQuery($task, $user_ids);
+            $query = TaskSources::recountQuery($task, $user_ids);
+            if ($query === null)
+                continue;
+
+            [$sql, $params] = $query;
             $this->taskProgressStore->upsertSourceCounts($sql, $params);
         }
     }
