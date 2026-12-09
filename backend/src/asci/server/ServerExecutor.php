@@ -28,8 +28,8 @@ class ServerExecutor{
   public $courseStore = null; // The course storage 
   public $userCourseStore = null; // The UserCourse storage 
   public $synchronizationStore = null; // The synchronization storage
-  public $canvasAssignmentStore = null; // The Canvas LMS assignment storage
-  public $canvasSubmissionStore = null; // The Canvas LMS submission storage
+  public $assignmentStore = null; // The assignment storage
+  public $submissionStore = null; // The submission storage
   public $externalToolStore = null; // The external tool enablement storage
   public $taskStore = null; // The Task storage
   public $taskProgressStore = null; // Student progress on Tasks
@@ -72,8 +72,8 @@ class ServerExecutor{
     $this->courseStore = new \asci\server\database\DBCourse($this->db);
     $this->userCourseStore = new \asci\server\database\DBUserCourse($this->db);
     $this->synchronizationStore = new \asci\server\database\DBSynchronization($this->db);
-    $this->canvasAssignmentStore = new \asci\server\database\DBCanvasAssignment($this->db);
-    $this->canvasSubmissionStore = new \asci\server\database\DBCanvasSubmission($this->db);
+    $this->assignmentStore = new \asci\server\database\DBAssignment($this->db);
+    $this->submissionStore = new \asci\server\database\DBSubmission($this->db);
     $this->externalToolStore = new \asci\server\database\DBExternalTools($this->db);
     $this->taskStore = new \asci\server\database\DBTask($this->db);
     $this->taskProgressStore = new \asci\server\database\DBTaskProgress($this->db);
@@ -1882,44 +1882,6 @@ $usedCosSim = True;
         return $result;
     }
     
-    /*
-     * Given a course, gets all the assignments that course is associated with 
-    */
-    public function getAssignmentsHandler($course_id){
-        $result = [];
-
-        $assignments = (new \asci\server\database\DBAssignment($this->db))->getAssignmentsByCourseId($course_id);
-
-        $result["assignments"] = [];
-        foreach ($assignments as $assignment){
-            $result["assignments"][$assignment->getId()] = $assignment->toArray();
-        }
-
-        $result["success"] = "true";
-
-        return $result;
-    }
-
-    public function getStudentsFallingBehindHandler($user, $course_id){
-        
-        if (!$this->userCourseStore->userHasPermission($this->user, $course_id, "course-roster"))
-          throw new \asci\exceptions\ASCIPermissionException("User does not have permission to view course roster so cannot get students falling behind");
-
-        $students = (new \asci\server\database\DBStudentTracking($this->db))->getStudentsFallingBehind($course_id);
-
-        $result = [];
-        $result["students"] = $students;
-
-        if (!$students) {
-            $result["success"] = false;
-        }
-        else{
-          $result["success"] = true;
-        }
-
-        return $result;
-    }
-
     public function getCourseContentHandler($user, $course_id){
       //permissions?
       $this->serverURL = \asci\Config::$LLM_SERVER_URL;
@@ -2610,7 +2572,7 @@ $usedCosSim = True;
     if (!$canvas_course)
       return $this->err("No Canvas LMS course associated with ASCI course");
 
-    $assignments = $this->canvasAssignmentStore->getAssignmentsByCourseId($asci_course_id);
+    $assignments = $this->assignmentStore->getAssignmentsByCourseId($asci_course_id);
 
     if (!$refresh)
       return ["success" => "true", "synced" => false, "assignments" => $assignments];
@@ -2624,12 +2586,12 @@ $usedCosSim = True;
     if ($canvas_assignments === null)
       return $this->err("Failed to fetch Canvas LMS assignments");
 
-    $counts = $this->canvasAssignmentStore->syncAssignments($asci_course_id, $canvas_assignments);
+    $counts = $this->assignmentStore->syncCanvasAssignments($asci_course_id, $canvas_assignments);
 
     return [
       "success" => "true",
       "synced" => true,
-      "assignments" => $this->canvasAssignmentStore->getAssignmentsByCourseId($asci_course_id),
+      "assignments" => $this->assignmentStore->getAssignmentsByCourseId($asci_course_id),
       "added" => $counts["added"],
       "updated" => $counts["updated"],
       "flagged" => $counts["flagged"],
@@ -2644,7 +2606,7 @@ $usedCosSim = True;
 
     return [
       "success" => "true",
-      "submissions" => $this->canvasSubmissionStore->getSubmissionsByCourseId($asci_course_id),
+      "submissions" => $this->submissionStore->getSubmissionsByCourseId($asci_course_id),
       "students" => $this->userStore->getStudentsForCourse($asci_course_id),
     ];
   }
@@ -2676,7 +2638,7 @@ $usedCosSim = True;
     if (!$this->userCourseStore->userHasPermission($this->user, $asci_course_id, "manage-canvas-lms-assignments"))
         throw new \asci\exceptions\ASCIPermissionException("User does not have permission to remove Canvas LMS assignments");
 
-    $submissions = $this->canvasAssignmentStore->deleteFlaggedAssignment($asci_course_id, $canvas_assignment_id);
+    $submissions = $this->assignmentStore->deleteFlaggedCanvasAssignment($asci_course_id, $canvas_assignment_id);
 
     if ($submissions === false)
       return $this->err("That assignment is not flagged as missing from Canvas, so it was not removed");
@@ -2684,7 +2646,7 @@ $usedCosSim = True;
     return [
       "success" => "true",
       "removedSubmissions" => $submissions,
-      "assignments" => $this->canvasAssignmentStore->getAssignmentsByCourseId($asci_course_id),
+      "assignments" => $this->assignmentStore->getAssignmentsByCourseId($asci_course_id),
     ];
   }
 
@@ -2707,7 +2669,7 @@ $usedCosSim = True;
       if (!isset($submission["canvasAssignmentId"]) || !isset($submission["rows"]) || !is_array($submission["rows"]))
         continue;
 
-      $assignment = $this->canvasAssignmentStore->getAssignmentByCanvasId(
+      $assignment = $this->assignmentStore->getAssignmentByCanvasId(
         $asci_course_id, $submission["canvasAssignmentId"]
       );
 
@@ -2720,7 +2682,7 @@ $usedCosSim = True;
         continue;
       }
 
-      $counts = $this->canvasSubmissionStore->importSubmissions(
+      $counts = $this->submissionStore->importGradescopeSubmissions(
         $asci_course_id, $assignment["id"], $submission["rows"]
       );
 

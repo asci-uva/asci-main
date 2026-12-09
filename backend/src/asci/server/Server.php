@@ -629,16 +629,6 @@ class Server
                 $this->setResponse(["result" => "success", "tips" => ["The tip will go here", "second tip"]]);
                 break;
 
-            case "getAssignmentByCourse":
-                $course_id = $this->input["course_id"];
-                $this->setResponse($executor->getAssignmentsHandler($course_id));
-                break;
-
-            case "getStudentsFallingBehind":
-                $course_id = $this->input["courseId"];
-                $this->setResponse($executor->getStudentsFallingBehindHandler($user, $course_id));
-                break;
-
             case "getDiscordChannels":
                 $guild_id = $this->input["guildId"];
                 $course_id = $this->input["courseId"];

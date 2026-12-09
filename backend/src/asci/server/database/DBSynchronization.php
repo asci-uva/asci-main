@@ -2,7 +2,6 @@
 
 namespace asci\server\database;
 
-use asci\data\Assignment as Assignment;
 use asci\data\User as User;
 use asci\Config as Config;
 
@@ -168,13 +167,14 @@ class DBSynchronization
 
         if ($result) {
             $this->db->prepare('removeCanvasSubmissionsStmt',
-                'DELETE FROM canvas_lms_submissions s
-                  USING canvas_lms_assignments a
-                  WHERE a.id = s.canvas_lms_assignment_id AND a.asci_course_id = $1');
+                'DELETE FROM submissions s
+                  USING assignments a
+                  WHERE a.id = s.assignment_id AND a.course_id = $1
+                    AND a.canvas_assignment_id IS NOT NULL');
             $this->db->execute('removeCanvasSubmissionsStmt', [$asci_course_id]);
 
             $this->db->prepare('removeCanvasAssignmentsStmt',
-                'DELETE FROM canvas_lms_assignments WHERE asci_course_id = $1');
+                'DELETE FROM assignments WHERE course_id = $1 AND canvas_assignment_id IS NOT NULL');
             $this->db->execute('removeCanvasAssignmentsStmt', [$asci_course_id]);
 
             $this->db->prepare('removeCanvasCourseStmt',
