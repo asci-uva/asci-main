@@ -1532,7 +1532,8 @@ $usedCosSim = True;
     $this->userCourseStore->updatePiazzaStreamForCourse($course["course_id"], $piazzaStream);
 
     try {
-      $this->taskService->recountSource($course["course_id"], "piazza");
+      foreach (\asci\util\TaskSources::sourcesForTool("piazza") as $source)
+        $this->taskService->recountSource($course["course_id"], $source);
     } catch (\Throwable $e) {
       $this->logger->error("Task recount failed after Piazza upload for course {$course["course_id"]}: " . $e->getMessage());
     }

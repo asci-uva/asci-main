@@ -26,6 +26,7 @@ class TaskSources
             "fixed" => ["target_count" => 1, "award_mode" => "completion"],
         ],
         "piazza" => ["label" => "Piazza posts", "requires_tool" => "piazza"],
+        "piazza_endorsements" => ["label" => "Piazza endorsements", "requires_tool" => "piazza"],
     ];
 
     public static function isValid($source) {
@@ -42,6 +43,16 @@ class TaskSources
 
     public static function requiredTool($source) {
         return self::$SOURCES[$source]["requires_tool"] ?? null;
+    }
+
+    public static function sourcesForTool($tool) {
+        $keys = [];
+        foreach (array_keys(self::$SOURCES) as $key) {
+            if (self::requiredTool($key) === $tool)
+                $keys[] = $key;
+        }
+
+        return $keys;
     }
 
     public static function creatable($enabledTools) {
@@ -97,6 +108,8 @@ class TaskSources
                     GROUP BY UC.user_id";
                 return [$sql, $params];
             case "piazza":
+            case "piazza_endorsements":
+                $endorsed = $task["source"] === "piazza_endorsements" ? "AND P.endorsed" : "";
                 $sql = "SELECT \$1::int AS task_id, UC.user_id, COUNT(P.id) AS source_count
                     FROM user_courses UC
                     LEFT JOIN piazza_stream P
@@ -106,6 +119,7 @@ class TaskSources
                                    AND LOWER(COALESCE(P.action, '')) NOT LIKE '%answer%')
                           AND (\$3::timestamp IS NULL OR P.time >= \$3::timestamp)
                           AND (\$4::timestamp IS NULL OR P.time <= \$4::timestamp)
+                          $endorsed
                     WHERE UC.course_id = \$2 AND UC.role = 'student'
                       AND (\$5::int[] IS NULL OR UC.user_id = ANY(\$5::int[]))
                     GROUP BY UC.user_id";
