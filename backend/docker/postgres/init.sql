@@ -143,43 +143,38 @@ CREATE TABLE queue (
   session_id INT
 );
 
-CREATE TYPE assignment_type AS ENUM (
-  'quiz',
-  'programming_assignment',
-  'written_assignment',
-  'homework',
-  'midterm',
-  'final_exam'
-);
-
+-- Assignments and submissions. An assignment comes from a source such as a
+-- Canvas sync (canvas_assignment_id set); a submission's source says which
+-- upload or sync last wrote it. Only the columns ASCI reads are stored.
 CREATE TABLE assignments (
   id SERIAL PRIMARY KEY,
-  course_id INT,
+  course_id INT NOT NULL REFERENCES courses (id),
   name TEXT,
-  description TEXT,
-  max_score FLOAT,
-  type assignment_type,
-  FOREIGN KEY (course_id) REFERENCES courses (id)
-);
-
-CREATE TYPE submission_status AS ENUM (
-  'graded',
-  'missing'
+  due_at TIMESTAMP,
+  points_possible FLOAT,
+  published BOOLEAN,
+  submission_types TEXT[],
+  html_url TEXT,
+  position INT,
+  canvas_assignment_id TEXT,
+  last_synced_at TIMESTAMP,
+  missing_from_canvas_at TIMESTAMP,
+  UNIQUE (course_id, canvas_assignment_id)
 );
 
 CREATE TABLE submissions (
   id SERIAL PRIMARY KEY,
-  assignment_id INT,
-  user_id INT,
-  score FLOAT,
-  max_score FLOAT,
-  status submission_status,
-  lateness TEXT,
-  view_count INT,
-  submission_count INT,
-  FOREIGN KEY (assignment_id) REFERENCES assignments (id),
-  FOREIGN KEY (user_id) REFERENCES users (id)
+  assignment_id INT NOT NULL REFERENCES assignments (id) ON DELETE RESTRICT,
+  user_id INT NOT NULL REFERENCES users (id),
+  score NUMERIC(6,2),
+  submitted_at TIMESTAMP,
+  lateness INTERVAL,
+  source TEXT NOT NULL CHECK (source IN ('canvas', 'gradescope')),
+  UNIQUE (assignment_id, user_id)
 );
+
+CREATE INDEX submissions_user
+ON submissions (user_id);
 
 -- Piazza Data
 CREATE TABLE piazza_stream (
@@ -240,69 +235,6 @@ CREATE TABLE canvas_lms_courses (
   autosync_enabled BOOLEAN NOT NULL DEFAULT false,
   FOREIGN KEY (asci_course_id) REFERENCES courses(id)
 );
-
-CREATE TABLE canvas_lms_assignments (
-  id SERIAL PRIMARY KEY,
-  asci_course_id INT NOT NULL,
-  canvas_assignment_id TEXT NOT NULL,
-  canvas_assignment_group_id TEXT,
-  name TEXT,
-  description TEXT,
-  html_url TEXT,
-  due_at TIMESTAMP,
-  unlock_at TIMESTAMP,
-  lock_at TIMESTAMP,
-  points_possible FLOAT,
-  grading_type TEXT,
-  submission_types TEXT[],
-  allowed_attempts INT,
-  position INT,
-  published BOOLEAN,
-  workflow_state TEXT,
-  omit_from_final_grade BOOLEAN,
-  canvas_created_at TIMESTAMP,
-  canvas_updated_at TIMESTAMP,
-  last_synced_at TIMESTAMP,
-  missing_from_canvas_at TIMESTAMP,
-  UNIQUE (asci_course_id, canvas_assignment_id),
-  FOREIGN KEY (asci_course_id) REFERENCES canvas_lms_courses(asci_course_id)
-);
-
-CREATE INDEX canvas_lms_assignments_course
-ON canvas_lms_assignments (asci_course_id);
-
-CREATE TABLE canvas_lms_submissions (
-  id SERIAL PRIMARY KEY,
-  canvas_lms_assignment_id INT NOT NULL,
-  canvas_user_id TEXT,
-  user_id INT,
-  canvas_submission_id TEXT,
-  score NUMERIC(6,2),
-  submitted_at TIMESTAMP,
-  lateness INTERVAL,
-  workflow_state TEXT,
-  attempt INT,
-  source TEXT,
-  last_synced_at TIMESTAMP,
-  last_uploaded_at TIMESTAMP,
-  CHECK (canvas_user_id IS NOT NULL OR user_id IS NOT NULL),
-  FOREIGN KEY (canvas_lms_assignment_id) REFERENCES canvas_lms_assignments(id) ON DELETE RESTRICT,
-  FOREIGN KEY (user_id) REFERENCES users (id)
-);
-
-CREATE UNIQUE INDEX canvas_lms_submissions_canvas_user
-ON canvas_lms_submissions (canvas_lms_assignment_id, canvas_user_id)
-WHERE canvas_user_id IS NOT NULL;
-
-CREATE UNIQUE INDEX canvas_lms_submissions_asci_user
-ON canvas_lms_submissions (canvas_lms_assignment_id, user_id)
-WHERE user_id IS NOT NULL;
-
-CREATE INDEX canvas_lms_submissions_assignment
-ON canvas_lms_submissions (canvas_lms_assignment_id);
-
-CREATE INDEX canvas_lms_submissions_user
-ON canvas_lms_submissions (user_id);
 
 -- Tasks
 CREATE TABLE tasks (
@@ -418,18 +350,6 @@ VALUES (2, 3, 'student');
 
 INSERT INTO user_courses (user_id, course_id, role)
 VALUES (3, 3, 'student');
-
-INSERT INTO assignments (course_id, name, description, type, max_score)
-VALUES 
-(3, 'Assignment 1', 'First assignment for CSO1', 'quiz', 100),
-(3, 'Assignment 2', 'Second assignment for CSO1', 'programming_assignment', 100);
-
-INSERT INTO submissions (assignment_id, user_id, score, max_score, status, lateness, view_count, submission_count)
-VALUES 
-(1, 2, 90, 100, 'graded', '00:00:00', 3, 1),
-(1, 3, 80, 100, 'graded', '00:00:00', 2, 1),
-(2, 2, 50, 100, 'graded', '00:00:00', 8, 5),
-(2, 3, NULL, 100, 'missing', NULL, 0, 0);
 
 INSERT INTO sessions (id, course_id, fulfillment_time, exit_time)
 VALUES (1, 1, '2024-01-08 04:05:00', '2024-01-08 04:10:00');
