@@ -211,7 +211,8 @@ function UploadGradescopeCsv(props) {
         <p className="text-muted">
           Upload a Gradescope grade export to fill in scores, submission times, and lateness
           for assignments synced from Canvas. Columns are matched to Canvas assignments by
-          name. A later Canvas sync overwrites anything Canvas has a value for.
+          name. Re-uploading overwrites stored values, but a blank cell keeps the
+          existing value.
         </p>
 
         <div className="input-group">

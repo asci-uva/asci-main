@@ -46,9 +46,8 @@ function hasSubmitted(submission) {
 function studentName(person) {
   const name = [person.fname, person.lname].filter(Boolean).join(" ");
   if (name !== "") return name;
-  if (person.computing_id) return person.computing_id;
 
-  return `Canvas user ${person.canvas_user_id}`;
+  return person.computing_id;
 }
 
 function rosterRows(students, submissions) {
@@ -80,9 +79,9 @@ function rosterRows(students, submissions) {
 }
 
 function SourceBadge({ source }) {
-  if (source === "csv_upload")
+  if (source === "gradescope")
     return <span className="badge bg-secondary">Gradescope CSV</span>;
-  if (source === "canvas_sync") return <span className="badge bg-info">Canvas</span>;
+  if (source === "canvas") return <span className="badge bg-info">Canvas</span>;
 
   return null;
 }

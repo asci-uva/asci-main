@@ -44,7 +44,7 @@ function Assignments(props) {
 
         const grouped = {};
         (data.submissions || []).forEach((submission) => {
-          const key = submission.canvas_lms_assignment_id;
+          const key = submission.assignment_id;
           if (!grouped[key]) grouped[key] = [];
           grouped[key].push(submission);
         });

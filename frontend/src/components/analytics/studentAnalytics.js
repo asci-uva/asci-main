@@ -159,7 +159,7 @@ export function studentSubmissionAnalytics(
 
   const byAssignment = {};
   mine.forEach((submission) => {
-    byAssignment[submission.canvas_lms_assignment_id] = submission;
+    byAssignment[submission.assignment_id] = submission;
   });
 
   const rows = (assignments || [])
