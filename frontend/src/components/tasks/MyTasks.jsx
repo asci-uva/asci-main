@@ -64,7 +64,7 @@ function PointsProgress({ totalPoints, minPoints, maxPoints }) {
   );
 }
 
-function MyTasks({ tasks, sources, lastUploads, totalPoints, minPoints, maxPoints, loaded, error, onRetry }) {
+function MyTasks({ tasks, sources, lastUploads, enabledTools, totalPoints, minPoints, maxPoints, loaded, error, onRetry }) {
   if (error)
     return (
       <div className="alert alert-danger d-flex justify-content-between align-items-center mb-0">
@@ -97,6 +97,7 @@ function MyTasks({ tasks, sources, lastUploads, totalPoints, minPoints, maxPoint
                       task={task}
                       sourceLabel={sources[task.source] ?? task.source}
                       lastUploads={lastUploads}
+                      enabledTools={enabledTools}
                     />
                   </div>
                 ))}

@@ -4,7 +4,7 @@ import TaskFormModal from "./TaskFormModal";
 import ManualAwardModal from "./ManualAwardModal";
 import MinPointsSetting from "./MinPointsSetting";
 import LastUploaded from "../utils/LastUploaded";
-import { AWARD_MODE_LABELS, assignmentsLastUpdate, formatWindow, statusBadge, uploadToolFor } from "./taskFormat";
+import { AWARD_MODE_LABELS, courseUpdateLines, formatWindow, statusBadge } from "./taskFormat";
 
 const SECTIONS = [
   { status: "active", label: "Active" },
@@ -33,11 +33,7 @@ function TaskList({
 
   const awarding = awardingId === null ? null : tasks.find((task) => task.id === awardingId) ?? null;
   const isManual = (task) => task.source === "manual";
-  const updateLines = [];
-  if (tasks.some((task) => uploadToolFor(task.source) === "piazza"))
-    updateLines.push({ key: "piazza", label: "Piazza last uploaded", at: lastUploads.piazza ?? null });
-  if (tasks.some((task) => task.source === "assignments_on_time"))
-    updateLines.push({ key: "assignments", ...assignmentsLastUpdate(lastUploads, enabledTools) });
+  const updateLines = courseUpdateLines(tasks, lastUploads, enabledTools);
   const showActions = isInstructor || tasks.some(isManual);
 
   const handleSave = (fields) =>

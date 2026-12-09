@@ -280,6 +280,7 @@ function Home(props) {
           tasks={tasks}
           sources={sources}
           lastUploads={lastUploads}
+          enabledTools={enabledTools}
           totalPoints={totalPoints}
           minPoints={minPoints}
           maxPoints={maxPoints}

@@ -1,12 +1,12 @@
 import React from "react";
-import { AWARD_MODE_LABELS, formatWindow, lastUpdatedFor, uploadToolFor } from "./taskFormat";
+import { AWARD_MODE_LABELS, formatWindow, updateLinesFor } from "./taskFormat";
 import LastUploaded from "../utils/LastUploaded";
 
-function TaskCard({ task, sourceLabel, lastUploads }) {
+function TaskCard({ task, sourceLabel, lastUploads, enabledTools }) {
   const { progress, points, completed } = task.my_progress;
   const percent = Math.round((progress / task.target_count) * 100);
   const isManual = task.source === "manual";
-  const hasUpdates = uploadToolFor(task.source) !== null;
+  const updateLines = updateLinesFor(task.source, lastUploads, enabledTools);
 
   return (
     <div className="card h-100">
@@ -19,13 +19,13 @@ function TaskCard({ task, sourceLabel, lastUploads }) {
           <i className="bi-calendar-event me-1"></i>{formatWindow(task)}
           <br />
           <i className="bi-link-45deg me-1"></i>{sourceLabel}
-          {hasUpdates && (
-            <>
+          {updateLines.map(({ key, label, at }) => (
+            <React.Fragment key={key}>
               <br />
               <i className="bi-arrow-repeat me-1"></i>
-              <LastUploaded lastUploadedAt={lastUpdatedFor(task.source, lastUploads)} label="Last Updated" className="" />
-            </>
-          )}
+              <LastUploaded lastUploadedAt={at} label={label} className="" />
+            </React.Fragment>
+          ))}
         </div>
         {task.description && <p className="card-text">{task.description}</p>}
 
