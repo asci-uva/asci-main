@@ -13,9 +13,10 @@ namespace asci\util;
  * A source with no history to count (e.g. "manual", whose source_count is set
  * directly by staff awards) returns null from recountQuery().
  *
- * A source may also name a "requires_tool" (an External Tool such as
- * "piazza"); new Tasks can only use it while that tool is enabled for the
- * course.
+ * A source may also name a "requires_tool": an External Tool such as
+ * "piazza", or an array of tools of which any one will do (e.g.
+ * ["canvas", "gradescope"]). New Tasks can only use the source while one of
+ * those tools is enabled for the course.
  */
 class TaskSources
 {
@@ -27,7 +28,10 @@ class TaskSources
         ],
         "piazza" => ["label" => "Piazza posts", "requires_tool" => "piazza"],
         "piazza_endorsements" => ["label" => "Piazza endorsements", "requires_tool" => "piazza"],
-        "assignments_on_time" => ["label" => "On-time assignments"],
+        "assignments_on_time" => [
+            "label" => "On-time assignments",
+            "requires_tool" => ["canvas", "gradescope"],
+        ],
     ];
 
     public static function isValid($source) {
@@ -42,14 +46,14 @@ class TaskSources
         return $labels;
     }
 
-    public static function requiredTool($source) {
-        return self::$SOURCES[$source]["requires_tool"] ?? null;
+    public static function requiredTools($source) {
+        return (array) (self::$SOURCES[$source]["requires_tool"] ?? []);
     }
 
     public static function sourcesForTool($tool) {
         $keys = [];
         foreach (array_keys(self::$SOURCES) as $key) {
-            if (self::requiredTool($key) === $tool)
+            if (in_array($tool, self::requiredTools($key), true))
                 $keys[] = $key;
         }
 
@@ -59,8 +63,11 @@ class TaskSources
     public static function creatable($enabledTools) {
         $keys = [];
         foreach (array_keys(self::$SOURCES) as $key) {
-            $tool = self::requiredTool($key);
-            if ($tool === null || !empty($enabledTools[$tool]))
+            $tools = self::requiredTools($key);
+            $enabled = array_filter($tools, function ($tool) use ($enabledTools) {
+                return !empty($enabledTools[$tool]);
+            });
+            if (empty($tools) || !empty($enabled))
                 $keys[] = $key;
         }
 

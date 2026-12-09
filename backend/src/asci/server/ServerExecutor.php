@@ -2780,7 +2780,7 @@ $usedCosSim = True;
 
     $creatable = \asci\util\TaskSources::creatable($this->externalToolStore->getExternalTools($asci_course_id));
     if (!in_array($fields["source"], $creatable, true))
-      return $this->err("Turn on " . ucfirst(\asci\util\TaskSources::requiredTool($fields["source"])) . " in Course Tools before creating a " . \asci\util\TaskSources::labels()[$fields["source"]] . " Task");
+      return $this->err("Turn on " . implode(" or ", array_map("ucfirst", \asci\util\TaskSources::requiredTools($fields["source"]))) . " in Course Tools before creating a " . \asci\util\TaskSources::labels()[$fields["source"]] . " Task");
 
     return $this->saveTaskAndRecount(function () use ($asci_course_id, $fields) {
       return $this->taskStore->createTask($asci_course_id, $fields);
