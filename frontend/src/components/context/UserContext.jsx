@@ -27,6 +27,7 @@ export const UserProvider = ({ children }) => {
   const [course, setCourse] = useState(null);
   const [courseSettings, setCourseSettings] = useState(null);
   const [courseRoster, setCourseRoster] = useState([]);
+  const [checkIn, setCheckIn] = useState(null);
   const login = (userInfo, callback) => {
     let json = {};
     json.command = "login";
@@ -245,6 +246,7 @@ export const UserProvider = ({ children }) => {
     setDiscordUsername(null);
     setCourseList(null);
     setCourse(null);
+    setCheckIn(null);
     // Clear LocalStorage
     localStorage.clear();
     console.log("logout successfully, go back to login page");
@@ -276,6 +278,8 @@ export const UserProvider = ({ children }) => {
       getCourseRoster,
       refreshCourseRoster,
       isInstructor,
+      checkIn,
+      setCheckIn,
   };
 
   return (

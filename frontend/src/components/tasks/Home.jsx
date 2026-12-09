@@ -15,7 +15,7 @@ const NO_SOURCES = {};
 const NO_SOURCE_RULES = {};
 
 function Home(props) {
-  const { user, getCourse, getCourseSettings } = useUser();
+  const { user, getCourse, getCourseSettings, setCheckIn } = useUser();
   const course = getCourse();
   const courseId = course.course_id;
   const settings = getCourseSettings();
@@ -157,6 +157,9 @@ function Home(props) {
         return { success: "false", error: errorMessage(e, "Failed to reach the server") };
       });
 
+  const openCheckIn = (task) =>
+    setCheckIn({ task, courseId, staffUserid: user.userid });
+
   const saveMinPoints = (value) =>
     postCommand(props.url, {
       asciCourseId: courseId,
@@ -236,6 +239,7 @@ function Home(props) {
           progressLoaded={progressLoaded}
           progressError={progressError}
           onAward={awardManual}
+          onOpenCheckIn={openCheckIn}
         />
       ),
     });

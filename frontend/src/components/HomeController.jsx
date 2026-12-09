@@ -8,13 +8,14 @@ import AssessmentsController from "./AssessmentsController";
 import AnalyticsController from "./AnalyticsController";
 import TasksController from "./TasksController";
 import SystemAdmin from "./SystemAdmin";
+import TaskCheckIn from "./tasks/TaskCheckIn";
 import { Home, Cards } from "./home";
 import { Login, Error, Navigation, Logout, SelectCourseHome } from "./utils";
 import { useUser } from "./context/UserContext";
 
 const HomeController = (props) => {
 
-    const {user, course} = useUser();
+    const {user, course, checkIn} = useUser();
     if (!user.userid) {
         return (
       <Login {...props} />
@@ -23,6 +24,12 @@ const HomeController = (props) => {
     if (!course) {
         return (
       <SelectCourseHome {...props} />
+        )
+    }
+    
+    if (checkIn) {
+        return (
+      <TaskCheckIn url={props.url} documentRoot={props.documentRoot} />
         )
     }
   

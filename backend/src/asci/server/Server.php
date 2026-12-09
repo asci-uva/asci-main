@@ -831,12 +831,6 @@ class Server
                 $this->setResponse($executor->awardManualTaskHandler($asciCourseId, $taskId, $computingIds, $awarded, $checkIn));
                 break;
 
-            case "verifyLogin":
-                $username = $this->input["username"] ?? null;
-                $password = $this->input["password"] ?? null;
-                $this->setResponse($executor->verifyLoginHandler($username, $password));
-                break;
-
             default:
               throw new \asci\exceptions\ASCIException("Unknown command: {$this->input["command"]}"); 
 

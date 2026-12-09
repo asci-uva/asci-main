@@ -247,7 +247,7 @@ function ManualAwardModal({ show, task, students, progress, progressLoaded, prog
                   <h6>Check In</h6>
                   <p className="small text-muted mb-2">
                     {isActive
-                      ? "Opens a full-screen page where students enter their computing ID to earn this Task. Leaving it requires your login."
+                      ? "Opens a full-screen page where students enter their computing ID to earn this Task."
                       : "Check In is only available while the Task is active."}
                   </p>
                   <button
@@ -256,7 +256,7 @@ function ManualAwardModal({ show, task, students, progress, progressLoaded, prog
                     onClick={() => onOpenCheckIn(task)}
                     disabled={!isActive || busy}
                   >
-                    <i className="bi-box-arrow-in-right me-1"></i>Open Check In
+                    <i className="bi-box-arrow-in-right me-1"></i>Open Check-In page
                   </button>
                 </section>
               )}

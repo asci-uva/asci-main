@@ -205,27 +205,6 @@ class ServerExecutor{
   }
 
   /*
-   * Confirms the credentials belong to the logged-in user (e.g. to exit Task
-   * Check In). Does not change the session.
-   */
-  public function verifyLoginHandler($computing_id, $password){
-    if (!is_string($computing_id) || ($password !== null && !is_string($password)))
-      return $this->err("Invalid username or password");
-
-    try {
-      $verified = $this->authenticateCredentials(trim($computing_id), $password);
-    } catch (\asci\exceptions\ASCIAuthenticationException $e) {
-      return $this->err("Invalid username or password");
-    }
-
-    if ($this->user === null
-        || strtolower($verified->getComputingId()) !== strtolower($this->user->getComputingId()))
-      return $this->err("These credentials don't match the staff member who started Check In");
-
-    return ["success" => "true"];
-  }
-
-  /*
    * Given a user, gets all the courses that user is associated with 
    * in the system. See UserCourse for object structure
    */
