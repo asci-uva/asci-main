@@ -58,6 +58,16 @@ class DBAssignment
         return $row ? $this->normalizeRow($row) : false;
     }
 
+    public function getLastCanvasSyncAt($course_id) {
+        $row = $this->db->fetchRow($this->db->query(
+            'SELECT MAX(last_synced_at) AS last_synced_at FROM assignments
+             WHERE course_id = $1 AND canvas_assignment_id IS NOT NULL',
+            [$course_id]
+        ));
+
+        return $row ? $row['last_synced_at'] : null;
+    }
+
     public function upsertCanvasAssignment($course_id, $canvasAssignment) {
         $params = $this->canvasAssignmentToRow($course_id, $canvasAssignment);
         if ($params === null) {

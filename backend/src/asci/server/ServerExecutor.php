@@ -2747,13 +2747,15 @@ $usedCosSim = True;
     }
 
     $lastUploads = $this->externalToolStore->getLastUploads($asci_course_id);
+    $lastUploads["canvas_assignments"] = $this->assignmentStore->getLastCanvasSyncAt($asci_course_id);
+    $enabledTools = $this->externalToolStore->getExternalTools($asci_course_id);
     $result = [
       "success" => "true",
       "now" => $now,
       "sources" => \asci\util\TaskSources::labels(),
       "source_rules" => (object)\asci\util\TaskSources::rules(),
-      "creatable_sources" => \asci\util\TaskSources::creatable($this->externalToolStore->getExternalTools($asci_course_id)),
-      "piazza_last_uploaded" => $lastUploads["piazza"] ?? null,
+      "creatable_sources" => \asci\util\TaskSources::creatable($enabledTools),
+      "enabled_tools" => $enabledTools,
       "last_uploads" => $lastUploads,
       "tasks" => $tasks,
       "min_points" => (int)($settings->tasks_min_points ?? 0),

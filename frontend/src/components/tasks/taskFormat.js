@@ -32,6 +32,45 @@ export function formatWindow(task) {
 
 export const PIAZZA_SOURCES = ["piazza", "piazza_endorsements"];
 
-export function isPiazzaSource(source) {
-  return PIAZZA_SOURCES.includes(source);
+const UPLOAD_TOOL_BY_SOURCE = {
+  piazza: "piazza",
+  piazza_endorsements: "piazza",
+  assignments_on_time: "gradescope",
+};
+
+export function uploadToolFor(source) {
+  return UPLOAD_TOOL_BY_SOURCE[source] ?? null;
+}
+
+function latestDate(dates) {
+  let latest = null;
+  dates.forEach((date) => {
+    const time = date ? new Date(date).getTime() : NaN;
+    if (!isNaN(time) && (latest === null || time > new Date(latest).getTime())) latest = date;
+  });
+
+  return latest;
+}
+
+export function lastUpdatedFor(source, lastUploads) {
+  if (source === "assignments_on_time")
+    return latestDate([lastUploads.gradescope, lastUploads.canvas_assignments]);
+
+  const tool = uploadToolFor(source);
+  return tool === null ? null : lastUploads[tool] ?? null;
+}
+
+export function assignmentsLastUpdate(lastUploads, enabledTools) {
+  const canvas = Boolean(enabledTools.canvas);
+  const gradescope = Boolean(enabledTools.gradescope);
+
+  if (gradescope && !canvas)
+    return { label: "Gradescope last uploaded", at: lastUploads.gradescope ?? null };
+  if (canvas && !gradescope)
+    return { label: "Canvas LMS last synced", at: lastUploads.canvas_assignments ?? null };
+
+  return {
+    label: canvas ? "Assignments last updated (Canvas LMS, Gradescope)" : "Assignments last updated",
+    at: latestDate([lastUploads.gradescope, lastUploads.canvas_assignments]),
+  };
 }

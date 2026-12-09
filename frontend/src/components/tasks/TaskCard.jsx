@@ -1,11 +1,12 @@
 import React from "react";
-import { AWARD_MODE_LABELS, formatWindow, isPiazzaSource } from "./taskFormat";
+import { AWARD_MODE_LABELS, formatWindow, lastUpdatedFor, uploadToolFor } from "./taskFormat";
 import LastUploaded from "../utils/LastUploaded";
 
-function TaskCard({ task, sourceLabel, piazzaLastUploaded }) {
+function TaskCard({ task, sourceLabel, lastUploads }) {
   const { progress, points, completed } = task.my_progress;
   const percent = Math.round((progress / task.target_count) * 100);
   const isManual = task.source === "manual";
+  const hasUpdates = uploadToolFor(task.source) !== null;
 
   return (
     <div className="card h-100">
@@ -18,11 +19,11 @@ function TaskCard({ task, sourceLabel, piazzaLastUploaded }) {
           <i className="bi-calendar-event me-1"></i>{formatWindow(task)}
           <br />
           <i className="bi-link-45deg me-1"></i>{sourceLabel}
-          {isPiazzaSource(task.source) && (
+          {hasUpdates && (
             <>
               <br />
               <i className="bi-arrow-repeat me-1"></i>
-              <LastUploaded lastUploadedAt={piazzaLastUploaded} label="Last Uploaded" className="" />
+              <LastUploaded lastUploadedAt={lastUpdatedFor(task.source, lastUploads)} label="Last Updated" className="" />
             </>
           )}
         </div>

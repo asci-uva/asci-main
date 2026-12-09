@@ -7,12 +7,15 @@ const TARGET_LABELS = {
   queue: "Visits needed",
   piazza: "Posts needed",
   piazza_endorsements: "Endorsements needed",
+  assignments_on_time: "Assignments needed",
 };
 const PIAZZA_UPDATE_HINT = "Progress updates each time a Piazza export is uploaded in Course Tools.";
 const WINDOW_HINTS = {
   manual: "Check In is only available while the Task is active.",
   piazza: `Only posts inside this window count. ${PIAZZA_UPDATE_HINT}`,
   piazza_endorsements: `Only endorsed posts written inside this window count. ${PIAZZA_UPDATE_HINT}`,
+  assignments_on_time:
+    "Only assignments due inside this window count. Progress updates each time a Gradescope CSV is uploaded or assignments are synced from Canvas.",
 };
 const DEFAULT_WINDOW_HINT =
   "Only activity inside this window counts, including activity from before the Task was created.";

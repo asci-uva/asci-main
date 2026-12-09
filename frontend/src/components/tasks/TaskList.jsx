@@ -4,7 +4,7 @@ import TaskFormModal from "./TaskFormModal";
 import ManualAwardModal from "./ManualAwardModal";
 import MinPointsSetting from "./MinPointsSetting";
 import LastUploaded from "../utils/LastUploaded";
-import { AWARD_MODE_LABELS, formatWindow, isPiazzaSource, statusBadge } from "./taskFormat";
+import { AWARD_MODE_LABELS, assignmentsLastUpdate, formatWindow, statusBadge, uploadToolFor } from "./taskFormat";
 
 const SECTIONS = [
   { status: "active", label: "Active" },
@@ -23,7 +23,7 @@ const COLUMNS = [
 const ACTIONS_WIDTH = "9.5rem";
 
 function TaskList({
-  tasks, sources, sourceRules, creatableSources, piazzaLastUploaded, loaded, error, onRetry, isInstructor, onSave, onDelete, onExport, exportReady,
+  tasks, sources, sourceRules, creatableSources, lastUploads, enabledTools, loaded, error, onRetry, isInstructor, onSave, onDelete, onExport, exportReady,
   minPoints, maxPoints, onSaveMinPoints,
   progressData, progressLoaded, progressError, onAward, onOpenCheckIn,
 }) {
@@ -33,6 +33,11 @@ function TaskList({
 
   const awarding = awardingId === null ? null : tasks.find((task) => task.id === awardingId) ?? null;
   const isManual = (task) => task.source === "manual";
+  const updateLines = [];
+  if (tasks.some((task) => uploadToolFor(task.source) === "piazza"))
+    updateLines.push({ key: "piazza", label: "Piazza last uploaded", at: lastUploads.piazza ?? null });
+  if (tasks.some((task) => task.source === "assignments_on_time"))
+    updateLines.push({ key: "assignments", ...assignmentsLastUpdate(lastUploads, enabledTools) });
   const showActions = isInstructor || tasks.some(isManual);
 
   const handleSave = (fields) =>
@@ -180,10 +185,14 @@ function TaskList({
         />
       )}
 
-      {loaded && !error && tasks.some((task) => isPiazzaSource(task.source)) && (
+      {loaded && !error && updateLines.length > 0 && (
         <div className="small mb-3">
-          <i className="bi-cloud-upload me-1 text-muted"></i>
-          <LastUploaded lastUploadedAt={piazzaLastUploaded} label="Piazza last uploaded" />
+          {updateLines.map(({ key, label, at }) => (
+            <div key={key}>
+              <i className="bi-cloud-upload me-1 text-muted"></i>
+              <LastUploaded lastUploadedAt={at} label={label} />
+            </div>
+          ))}
         </div>
       )}
 

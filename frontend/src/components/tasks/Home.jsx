@@ -13,6 +13,8 @@ import StudentProgress from "./StudentProgress";
 const NO_TASKS = [];
 const NO_SOURCES = {};
 const NO_SOURCE_RULES = {};
+const NO_LAST_UPLOADS = {};
+const NO_ENABLED_TOOLS = {};
 const ALL_SOURCES_CREATABLE = null;
 
 function Home(props) {
@@ -28,7 +30,8 @@ function Home(props) {
   const [sources, setSources] = useState(NO_SOURCES);
   const [sourceRules, setSourceRules] = useState(NO_SOURCE_RULES);
   const [creatableSources, setCreatableSources] = useState(ALL_SOURCES_CREATABLE);
-  const [piazzaLastUploaded, setPiazzaLastUploaded] = useState(null);
+  const [lastUploads, setLastUploads] = useState(NO_LAST_UPLOADS);
+  const [enabledTools, setEnabledTools] = useState(NO_ENABLED_TOOLS);
   const [totalPoints, setTotalPoints] = useState(0);
   const [minPoints, setMinPoints] = useState(0);
   const [maxPoints, setMaxPoints] = useState(0);
@@ -62,7 +65,8 @@ function Home(props) {
           setSources(data.sources || NO_SOURCES);
           setSourceRules(data.source_rules || NO_SOURCE_RULES);
           setCreatableSources(data.creatable_sources || ALL_SOURCES_CREATABLE);
-          setPiazzaLastUploaded(data.piazza_last_uploaded ?? null);
+          setLastUploads(data.last_uploads || NO_LAST_UPLOADS);
+          setEnabledTools(data.enabled_tools || NO_ENABLED_TOOLS);
           setTotalPoints(data.total_points ?? 0);
           setMinPoints(data.min_points ?? 0);
           setMaxPoints(data.max_points ?? 0);
@@ -85,7 +89,8 @@ function Home(props) {
     setSources(NO_SOURCES);
     setSourceRules(NO_SOURCE_RULES);
     setCreatableSources(ALL_SOURCES_CREATABLE);
-    setPiazzaLastUploaded(null);
+    setLastUploads(NO_LAST_UPLOADS);
+    setEnabledTools(NO_ENABLED_TOOLS);
     setTotalPoints(0);
     setMinPoints(0);
     setMaxPoints(0);
@@ -232,7 +237,8 @@ function Home(props) {
           sources={sources}
           sourceRules={sourceRules}
           creatableSources={creatableSources}
-          piazzaLastUploaded={piazzaLastUploaded}
+          lastUploads={lastUploads}
+          enabledTools={enabledTools}
           loaded={loaded}
           error={error}
           onRetry={retryLoad}
@@ -273,7 +279,7 @@ function Home(props) {
         <MyTasks
           tasks={tasks}
           sources={sources}
-          piazzaLastUploaded={piazzaLastUploaded}
+          lastUploads={lastUploads}
           totalPoints={totalPoints}
           minPoints={minPoints}
           maxPoints={maxPoints}
