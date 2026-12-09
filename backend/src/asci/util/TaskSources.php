@@ -27,6 +27,7 @@ class TaskSources
         ],
         "piazza" => ["label" => "Piazza posts", "requires_tool" => "piazza"],
         "piazza_endorsements" => ["label" => "Piazza endorsements", "requires_tool" => "piazza"],
+        "assignments_on_time" => ["label" => "On-time assignments"],
     ];
 
     public static function isValid($source) {
@@ -120,6 +121,25 @@ class TaskSources
                           AND (\$3::timestamp IS NULL OR P.time >= \$3::timestamp)
                           AND (\$4::timestamp IS NULL OR P.time <= \$4::timestamp)
                           $endorsed
+                    WHERE UC.course_id = \$2 AND UC.role = 'student'
+                      AND (\$5::int[] IS NULL OR UC.user_id = ANY(\$5::int[]))
+                    GROUP BY UC.user_id";
+                return [$sql, $params];
+            case "assignments_on_time":
+                $sql = "SELECT \$1::int AS task_id, UC.user_id, COUNT(S.id) AS source_count
+                    FROM user_courses UC
+                    LEFT JOIN (submissions S
+                               JOIN assignments A
+                                 ON A.id = S.assignment_id
+                                AND A.course_id = \$2
+                                AND A.published
+                                AND A.missing_from_canvas_at IS NULL
+                                AND (\$3::timestamp IS NULL OR A.due_at >= \$3::timestamp)
+                                AND (\$4::timestamp IS NULL OR A.due_at <= \$4::timestamp))
+                           ON S.user_id = UC.user_id
+                          AND S.submitted_at IS NOT NULL
+                          AND CASE WHEN S.lateness IS NOT NULL THEN S.lateness <= interval '0'
+                                   ELSE A.due_at IS NULL OR S.submitted_at <= A.due_at END
                     WHERE UC.course_id = \$2 AND UC.role = 'student'
                       AND (\$5::int[] IS NULL OR UC.user_id = ANY(\$5::int[]))
                     GROUP BY UC.user_id";

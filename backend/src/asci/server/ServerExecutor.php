@@ -2587,6 +2587,7 @@ $usedCosSim = True;
       return $this->err("Failed to fetch Canvas LMS assignments");
 
     $counts = $this->assignmentStore->syncCanvasAssignments($asci_course_id, $canvas_assignments);
+    $this->recountOnTimeAssignments($asci_course_id, "Canvas assignment sync");
 
     return [
       "success" => "true",
@@ -2650,6 +2651,14 @@ $usedCosSim = True;
     ];
   }
 
+  private function recountOnTimeAssignments($asci_course_id, $event) {
+    try {
+      $this->taskService->recountSource($asci_course_id, "assignments_on_time");
+    } catch (\Throwable $e) {
+      $this->logger->error("Task recount failed after $event for course $asci_course_id: " . $e->getMessage());
+    }
+  }
+
   public function uploadGradescopeSubmissionsHandler($asci_course_id, $submissions) {
     if (!$this->userCourseStore->userHasPermission($this->user, $asci_course_id, "upload-canvas-lms-submissions"))
         throw new \asci\exceptions\ASCIPermissionException("User does not have permission to upload Canvas LMS submissions");
@@ -2690,6 +2699,8 @@ $usedCosSim = True;
       $updated += $counts["updated"];
       $skipped += $counts["skipped"];
     }
+
+    $this->recountOnTimeAssignments($asci_course_id, "Gradescope upload");
 
     $lastUploads = $this->externalToolStore->markUploaded($asci_course_id, "gradescope");
 
@@ -2735,13 +2746,15 @@ $usedCosSim = True;
       $tasks[] = $task;
     }
 
+    $lastUploads = $this->externalToolStore->getLastUploads($asci_course_id);
     $result = [
       "success" => "true",
       "now" => $now,
       "sources" => \asci\util\TaskSources::labels(),
       "source_rules" => (object)\asci\util\TaskSources::rules(),
       "creatable_sources" => \asci\util\TaskSources::creatable($this->externalToolStore->getExternalTools($asci_course_id)),
-      "piazza_last_uploaded" => $this->externalToolStore->getLastUploads($asci_course_id)["piazza"] ?? null,
+      "piazza_last_uploaded" => $lastUploads["piazza"] ?? null,
+      "last_uploads" => $lastUploads,
       "tasks" => $tasks,
       "min_points" => (int)($settings->tasks_min_points ?? 0),
       "max_points" => $maxPoints,
