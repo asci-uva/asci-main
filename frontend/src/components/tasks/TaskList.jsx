@@ -4,7 +4,7 @@ import TaskFormModal from "./TaskFormModal";
 import ManualAwardModal from "./ManualAwardModal";
 import MinPointsSetting from "./MinPointsSetting";
 import LastUploaded from "../utils/LastUploaded";
-import { AWARD_MODE_LABELS, formatWindow, statusBadge } from "./taskFormat";
+import { AWARD_MODE_LABELS, formatWindow, isPiazzaSource, statusBadge } from "./taskFormat";
 
 const SECTIONS = [
   { status: "active", label: "Active" },
@@ -180,7 +180,7 @@ function TaskList({
         />
       )}
 
-      {loaded && !error && tasks.some((task) => task.source === "piazza") && (
+      {loaded && !error && tasks.some((task) => isPiazzaSource(task.source)) && (
         <div className="small mb-3">
           <i className="bi-cloud-upload me-1 text-muted"></i>
           <LastUploaded lastUploadedAt={piazzaLastUploaded} label="Piazza last uploaded" />

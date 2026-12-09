@@ -29,3 +29,9 @@ export function formatWindow(task) {
 
   return `${start} – ${end}`;
 }
+
+export const PIAZZA_SOURCES = ["piazza", "piazza_endorsements"];
+
+export function isPiazzaSource(source) {
+  return PIAZZA_SOURCES.includes(source);
+}

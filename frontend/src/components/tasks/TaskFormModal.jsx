@@ -1,8 +1,21 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { PIAZZA_SOURCES } from "./taskFormat";
 
 const TITLE_MAX = 200;
 const NO_SOURCE_RULES = {};
-const TARGET_LABELS = { queue: "Visits needed", piazza: "Posts needed" };
+const TARGET_LABELS = {
+  queue: "Visits needed",
+  piazza: "Posts needed",
+  piazza_endorsements: "Endorsements needed",
+};
+const PIAZZA_UPDATE_HINT = "Progress updates each time a Piazza export is uploaded in Course Tools.";
+const WINDOW_HINTS = {
+  manual: "Check In is only available while the Task is active.",
+  piazza: `Only posts inside this window count. ${PIAZZA_UPDATE_HINT}`,
+  piazza_endorsements: `Only endorsed posts written inside this window count. ${PIAZZA_UPDATE_HINT}`,
+};
+const DEFAULT_WINDOW_HINT =
+  "Only activity inside this window counts, including activity from before the Task was created.";
 const DEFAULT_TARGET_LABEL = "Progress needed";
 
 function targetLabel(source) {
@@ -109,9 +122,8 @@ function TaskFormModal({
   const fixed = sourceRules[form.source] ?? {};
   const targetFixed = fixed.target_count !== undefined;
   const awardFixed = fixed.award_mode !== undefined;
-  const isManual = form.source === "manual";
-  const isPiazza = form.source === "piazza";
-  const piazzaOff = task === null && "piazza" in sources && !("piazza" in options);
+  const piazzaOff =
+    task === null && PIAZZA_SOURCES.some((key) => key in sources && !(key in options));
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -214,7 +226,7 @@ function TaskFormModal({
                   <div className="form-text">Source can't be changed after creation.</div>
                 )}
                 {piazzaOff && (
-                  <div className="form-text">Turn on Piazza in Course Tools to count Piazza posts.</div>
+                  <div className="form-text">Turn on Piazza in Course Tools to count Piazza activity.</div>
                 )}
               </div>
               {!targetFixed && (
@@ -286,11 +298,7 @@ function TaskFormModal({
               {dateField("end_at", "End (optional)")}
             </div>
             <div className="form-text">
-              {isManual
-                ? "Check In is only available while the Task is active."
-                : isPiazza
-                  ? "Only posts inside this window count. Progress updates each time a Piazza export is uploaded in Course Tools."
-                  : "Only activity inside this window counts, including activity from before the Task was created."}
+              {WINDOW_HINTS[form.source] ?? DEFAULT_WINDOW_HINT}
             </div>
           </div>
           <div className="modal-footer">

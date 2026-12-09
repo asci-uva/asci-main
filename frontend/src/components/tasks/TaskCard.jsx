@@ -1,5 +1,5 @@
 import React from "react";
-import { AWARD_MODE_LABELS, formatWindow } from "./taskFormat";
+import { AWARD_MODE_LABELS, formatWindow, isPiazzaSource } from "./taskFormat";
 import LastUploaded from "../utils/LastUploaded";
 
 function TaskCard({ task, sourceLabel, piazzaLastUploaded }) {
@@ -18,7 +18,7 @@ function TaskCard({ task, sourceLabel, piazzaLastUploaded }) {
           <i className="bi-calendar-event me-1"></i>{formatWindow(task)}
           <br />
           <i className="bi-link-45deg me-1"></i>{sourceLabel}
-          {task.source === "piazza" && (
+          {isPiazzaSource(task.source) && (
             <>
               <br />
               <i className="bi-arrow-repeat me-1"></i>
