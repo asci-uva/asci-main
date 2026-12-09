@@ -1531,6 +1531,12 @@ $usedCosSim = True;
     $piazzaStream = $piazza->parsePiazzaStream($people);
     $this->userCourseStore->updatePiazzaStreamForCourse($course["course_id"], $piazzaStream);
 
+    try {
+      $this->taskService->recountSource($course["course_id"], "piazza");
+    } catch (\Throwable $e) {
+      $this->logger->error("Task recount failed after Piazza upload for course {$course["course_id"]}: " . $e->getMessage());
+    }
+
     $lastUploads = $this->externalToolStore->markUploaded($course["course_id"], "piazza");
 
     $result = [

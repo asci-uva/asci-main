@@ -28,6 +28,11 @@ class TaskService
         $this->taskProgressStore->upsertSourceCounts($sql, $params);
     }
 
+    public function recountSource($course_id, $source) {
+        foreach ($this->taskStore->getTasksForCourse($course_id, $source) as $task)
+            $this->recountTask($task);
+    }
+
     public function recountForUsers($course_id, $source, $user_ids) {
         if (count($user_ids) === 0)
             return;
