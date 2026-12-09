@@ -1,7 +1,8 @@
 import React from "react";
 import { AWARD_MODE_LABELS, formatWindow } from "./taskFormat";
+import LastUploaded from "../utils/LastUploaded";
 
-function TaskCard({ task, sourceLabel }) {
+function TaskCard({ task, sourceLabel, piazzaLastUploaded }) {
   const { progress, points, completed } = task.my_progress;
   const percent = Math.round((progress / task.target_count) * 100);
   const isManual = task.source === "manual";
@@ -17,6 +18,13 @@ function TaskCard({ task, sourceLabel }) {
           <i className="bi-calendar-event me-1"></i>{formatWindow(task)}
           <br />
           <i className="bi-link-45deg me-1"></i>{sourceLabel}
+          {task.source === "piazza" && (
+            <>
+              <br />
+              <i className="bi-arrow-repeat me-1"></i>
+              <LastUploaded lastUploadedAt={piazzaLastUploaded} label="Last Uploaded" className="" />
+            </>
+          )}
         </div>
         {task.description && <p className="card-text">{task.description}</p>}
 

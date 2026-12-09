@@ -13,6 +13,7 @@ import StudentProgress from "./StudentProgress";
 const NO_TASKS = [];
 const NO_SOURCES = {};
 const NO_SOURCE_RULES = {};
+const ALL_SOURCES_CREATABLE = null;
 
 function Home(props) {
   const { user, getCourse, getCourseSettings, setCheckIn } = useUser();
@@ -26,6 +27,8 @@ function Home(props) {
   const [tasks, setTasks] = useState(NO_TASKS);
   const [sources, setSources] = useState(NO_SOURCES);
   const [sourceRules, setSourceRules] = useState(NO_SOURCE_RULES);
+  const [creatableSources, setCreatableSources] = useState(ALL_SOURCES_CREATABLE);
+  const [piazzaLastUploaded, setPiazzaLastUploaded] = useState(null);
   const [totalPoints, setTotalPoints] = useState(0);
   const [minPoints, setMinPoints] = useState(0);
   const [maxPoints, setMaxPoints] = useState(0);
@@ -58,6 +61,8 @@ function Home(props) {
           setTasks(data.tasks || NO_TASKS);
           setSources(data.sources || NO_SOURCES);
           setSourceRules(data.source_rules || NO_SOURCE_RULES);
+          setCreatableSources(data.creatable_sources || ALL_SOURCES_CREATABLE);
+          setPiazzaLastUploaded(data.piazza_last_uploaded ?? null);
           setTotalPoints(data.total_points ?? 0);
           setMinPoints(data.min_points ?? 0);
           setMaxPoints(data.max_points ?? 0);
@@ -79,6 +84,8 @@ function Home(props) {
     setTasks(NO_TASKS);
     setSources(NO_SOURCES);
     setSourceRules(NO_SOURCE_RULES);
+    setCreatableSources(ALL_SOURCES_CREATABLE);
+    setPiazzaLastUploaded(null);
     setTotalPoints(0);
     setMinPoints(0);
     setMaxPoints(0);
@@ -224,6 +231,8 @@ function Home(props) {
           tasks={tasks}
           sources={sources}
           sourceRules={sourceRules}
+          creatableSources={creatableSources}
+          piazzaLastUploaded={piazzaLastUploaded}
           loaded={loaded}
           error={error}
           onRetry={retryLoad}
@@ -264,6 +273,7 @@ function Home(props) {
         <MyTasks
           tasks={tasks}
           sources={sources}
+          piazzaLastUploaded={piazzaLastUploaded}
           totalPoints={totalPoints}
           minPoints={minPoints}
           maxPoints={maxPoints}

@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 const TITLE_MAX = 200;
 const NO_SOURCE_RULES = {};
-const TARGET_LABELS = { queue: "Visits needed" };
+const TARGET_LABELS = { queue: "Visits needed", piazza: "Posts needed" };
 const DEFAULT_TARGET_LABEL = "Progress needed";
 
 function targetLabel(source) {
@@ -76,17 +76,29 @@ function validate(form, sources, targetFixed) {
   return errors;
 }
 
-function TaskFormModal({ show, task, sources, sourceRules = NO_SOURCE_RULES, onCancel, onSave }) {
-  const [form, setForm] = useState(() => emptyForm(sources, sourceRules));
+function optionsFor(sources, creatableSources, task) {
+  if (task || creatableSources === null) return sources;
+
+  return Object.fromEntries(Object.entries(sources).filter(([key]) => creatableSources.includes(key)));
+}
+
+function TaskFormModal({
+  show, task, sources, sourceRules = NO_SOURCE_RULES, creatableSources = null, onCancel, onSave,
+}) {
+  const options = useMemo(
+    () => optionsFor(sources, creatableSources, task),
+    [sources, creatableSources, task]
+  );
+  const [form, setForm] = useState(() => emptyForm(options, sourceRules));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!show) return;
-    setForm(task ? formFromTask(task) : emptyForm(sources, sourceRules));
+    setForm(task ? formFromTask(task) : emptyForm(options, sourceRules));
     setErrors({});
     setSaving(false);
-  }, [show, task, sources, sourceRules]);
+  }, [show, task, options, sourceRules]);
 
   if (!show) return null;
 
@@ -98,11 +110,13 @@ function TaskFormModal({ show, task, sources, sourceRules = NO_SOURCE_RULES, onC
   const targetFixed = fixed.target_count !== undefined;
   const awardFixed = fixed.award_mode !== undefined;
   const isManual = form.source === "manual";
+  const isPiazza = form.source === "piazza";
+  const piazzaOff = task === null && "piazza" in sources && !("piazza" in options);
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const found = validate(form, sources, targetFixed);
+    const found = validate(form, options, targetFixed);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -191,13 +205,16 @@ function TaskFormModal({ show, task, sources, sourceRules = NO_SOURCE_RULES, onC
                   onChange={setSource}
                   disabled={task !== null}
                 >
-                  {Object.entries(sources).map(([key, label]) => (
+                  {Object.entries(options).map(([key, label]) => (
                     <option key={key} value={key}>{label}</option>
                   ))}
                 </select>
                 {feedback("source")}
                 {task !== null && (
                   <div className="form-text">Source can't be changed after creation.</div>
+                )}
+                {piazzaOff && (
+                  <div className="form-text">Turn on Piazza in Course Tools to count Piazza posts.</div>
                 )}
               </div>
               {!targetFixed && (
@@ -271,7 +288,9 @@ function TaskFormModal({ show, task, sources, sourceRules = NO_SOURCE_RULES, onC
             <div className="form-text">
               {isManual
                 ? "Check In is only available while the Task is active."
-                : "Only activity inside this window counts, including activity from before the Task was created."}
+                : isPiazza
+                  ? "Only posts inside this window count. Progress updates each time a Piazza export is uploaded in Course Tools."
+                  : "Only activity inside this window counts, including activity from before the Task was created."}
             </div>
           </div>
           <div className="modal-footer">

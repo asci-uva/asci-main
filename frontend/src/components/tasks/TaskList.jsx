@@ -3,6 +3,7 @@ import ConfirmModal from "../utils/ConfirmModal";
 import TaskFormModal from "./TaskFormModal";
 import ManualAwardModal from "./ManualAwardModal";
 import MinPointsSetting from "./MinPointsSetting";
+import LastUploaded from "../utils/LastUploaded";
 import { AWARD_MODE_LABELS, formatWindow, statusBadge } from "./taskFormat";
 
 const SECTIONS = [
@@ -22,7 +23,7 @@ const COLUMNS = [
 const ACTIONS_WIDTH = "9.5rem";
 
 function TaskList({
-  tasks, sources, sourceRules, loaded, error, onRetry, isInstructor, onSave, onDelete, onExport, exportReady,
+  tasks, sources, sourceRules, creatableSources, piazzaLastUploaded, loaded, error, onRetry, isInstructor, onSave, onDelete, onExport, exportReady,
   minPoints, maxPoints, onSaveMinPoints,
   progressData, progressLoaded, progressError, onAward, onOpenCheckIn,
 }) {
@@ -179,6 +180,13 @@ function TaskList({
         />
       )}
 
+      {loaded && !error && tasks.some((task) => task.source === "piazza") && (
+        <div className="small mb-3">
+          <i className="bi-cloud-upload me-1 text-muted"></i>
+          <LastUploaded lastUploadedAt={piazzaLastUploaded} label="Piazza last uploaded" />
+        </div>
+      )}
+
       {body}
 
       <TaskFormModal
@@ -186,6 +194,7 @@ function TaskList({
         task={editing?.task ?? null}
         sources={sources}
         sourceRules={sourceRules}
+        creatableSources={creatableSources}
         onCancel={() => setEditing(null)}
         onSave={handleSave}
       />

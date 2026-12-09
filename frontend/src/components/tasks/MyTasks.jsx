@@ -64,7 +64,7 @@ function PointsProgress({ totalPoints, minPoints, maxPoints }) {
   );
 }
 
-function MyTasks({ tasks, sources, totalPoints, minPoints, maxPoints, loaded, error, onRetry }) {
+function MyTasks({ tasks, sources, piazzaLastUploaded, totalPoints, minPoints, maxPoints, loaded, error, onRetry }) {
   if (error)
     return (
       <div className="alert alert-danger d-flex justify-content-between align-items-center mb-0">
@@ -93,7 +93,11 @@ function MyTasks({ tasks, sources, totalPoints, minPoints, maxPoints, loaded, er
               <div className="row row-cols-1 row-cols-lg-2 g-3">
                 {sectionTasks.map((task) => (
                   <div className="col" key={task.id}>
-                    <TaskCard task={task} sourceLabel={sources[task.source] ?? task.source} />
+                    <TaskCard
+                      task={task}
+                      sourceLabel={sources[task.source] ?? task.source}
+                      piazzaLastUploaded={piazzaLastUploaded}
+                    />
                   </div>
                 ))}
               </div>
