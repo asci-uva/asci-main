@@ -12,6 +12,10 @@ namespace asci\util;
  * A source may set "fixed" Task fields that override what the client sends.
  * A source with no history to count (e.g. "manual", whose source_count is set
  * directly by staff awards) returns null from recountQuery().
+ *
+ * A source may also name a "requires_tool" (an External Tool such as
+ * "piazza"); new Tasks can only use it while that tool is enabled for the
+ * course.
  */
 class TaskSources
 {
@@ -21,6 +25,7 @@ class TaskSources
             "label" => "Manual",
             "fixed" => ["target_count" => 1, "award_mode" => "completion"],
         ],
+        "piazza" => ["label" => "Piazza posts", "requires_tool" => "piazza"],
     ];
 
     public static function isValid($source) {
@@ -33,6 +38,21 @@ class TaskSources
             $labels[$key] = $source["label"];
 
         return $labels;
+    }
+
+    public static function requiredTool($source) {
+        return self::$SOURCES[$source]["requires_tool"] ?? null;
+    }
+
+    public static function creatable($enabledTools) {
+        $keys = [];
+        foreach (array_keys(self::$SOURCES) as $key) {
+            $tool = self::requiredTool($key);
+            if ($tool === null || !empty($enabledTools[$tool]))
+                $keys[] = $key;
+        }
+
+        return $keys;
     }
 
     public static function fixedFields($source) {
@@ -72,6 +92,20 @@ class TaskSources
                           AND S.exit_time - S.fulfillment_time >= interval '5 minutes'
                           AND (\$3::timestamp IS NULL OR S.exit_time >= \$3::timestamp)
                           AND (\$4::timestamp IS NULL OR S.exit_time <= \$4::timestamp)
+                    WHERE UC.course_id = \$2 AND UC.role = 'student'
+                      AND (\$5::int[] IS NULL OR UC.user_id = ANY(\$5::int[]))
+                    GROUP BY UC.user_id";
+                return [$sql, $params];
+            case "piazza":
+                $sql = "SELECT \$1::int AS task_id, UC.user_id, COUNT(P.id) AS source_count
+                    FROM user_courses UC
+                    LEFT JOIN piazza_stream P
+                           ON P.user_id = UC.user_id
+                          AND P.course_id = UC.course_id
+                          AND NOT (LOWER(COALESCE(P.action, '')) LIKE 'updated%'
+                                   AND LOWER(COALESCE(P.action, '')) NOT LIKE '%answer%')
+                          AND (\$3::timestamp IS NULL OR P.time >= \$3::timestamp)
+                          AND (\$4::timestamp IS NULL OR P.time <= \$4::timestamp)
                     WHERE UC.course_id = \$2 AND UC.role = 'student'
                       AND (\$5::int[] IS NULL OR UC.user_id = ANY(\$5::int[]))
                     GROUP BY UC.user_id";

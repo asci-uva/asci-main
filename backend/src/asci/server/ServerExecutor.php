@@ -2771,6 +2771,8 @@ $usedCosSim = True;
       "now" => $now,
       "sources" => \asci\util\TaskSources::labels(),
       "source_rules" => (object)\asci\util\TaskSources::rules(),
+      "creatable_sources" => \asci\util\TaskSources::creatable($this->externalToolStore->getExternalTools($asci_course_id)),
+      "piazza_last_uploaded" => $this->externalToolStore->getLastUploads($asci_course_id)["piazza"] ?? null,
       "tasks" => $tasks,
       "min_points" => (int)($settings->tasks_min_points ?? 0),
       "max_points" => $maxPoints,
@@ -2791,6 +2793,10 @@ $usedCosSim = True;
     [$fields, $error] = $this->validateTaskInput($input);
     if ($error !== null)
       return $this->err($error);
+
+    $creatable = \asci\util\TaskSources::creatable($this->externalToolStore->getExternalTools($asci_course_id));
+    if (!in_array($fields["source"], $creatable, true))
+      return $this->err("Turn on " . ucfirst(\asci\util\TaskSources::requiredTool($fields["source"])) . " in Course Tools before creating a " . \asci\util\TaskSources::labels()[$fields["source"]] . " Task");
 
     return $this->saveTaskAndRecount(function () use ($asci_course_id, $fields) {
       return $this->taskStore->createTask($asci_course_id, $fields);
